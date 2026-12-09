@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Glpi\Plugin\Hooks;
 use GlpiPlugin\Cliconsole\CliConsole;
 
-define('PLUGIN_CLICONSOLE_VERSION', '1.0.5');
+define('PLUGIN_CLICONSOLE_VERSION', '1.0.6');
 define('PLUGIN_CLICONSOLE_MIN_GLPI', '12.0.0');
 define('PLUGIN_CLICONSOLE_MAX_GLPI', '13.0.0');
 
@@ -21,7 +21,7 @@ function plugin_init_cliconsole(): void
     // Native plugin "Configure" action -> modern Controller route.
     $PLUGIN_HOOKS[Hooks::CONFIG_PAGE]['cliconsole'] = 'config';
 
-    if (!\Plugin::isPluginActive('cliconsole')) {
+    if (!\\Plugin::isPluginActive('cliconsole')) {
         return;
     }
 
@@ -70,4 +70,3 @@ function plugin_cliconsole_check_config(bool $verbose = false): bool
     // Configuration is intentionally not required to activate the plugin.
     return true;
 }
-
