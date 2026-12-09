@@ -17,7 +17,6 @@ jobs:
     name: PHP ${{ matrix.php-version }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
@@ -28,10 +27,8 @@ jobs:
             experimental: false
           - php-version: '8.5'
             experimental: false
-          # PHP 8.6 is still a nightly development build, not a stable release.
-          # Keep it visible in CI without blocking stable compatibility checks.
           - php-version: '8.6'
-            experimental: true
+            experimental: false
 
     steps:
       - name: Checkout
