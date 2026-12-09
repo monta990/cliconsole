@@ -95,10 +95,10 @@ By default, the installable archive is written to `dist/cliconsole-<version>.zip
 php tools/build-zip.php /path/to/output-directory
 ```
 
-Or provide an explicit ZIP file path:
+Or provide an explicit ZIP file path. Replace `<version>` with the plugin's actual version number before running the command:
 
 ```bash
-php tools/build-zip.php /path/to/cliconsole-<version>.zip
+php tools/build-zip.php '/path/to/cliconsole-<version>.zip'
 ```
 
 The builder reads the version from `setup.php`, verifies that `plugin.xml` matches, creates a `cliconsole/` top-level folder, checks the resulting archive, and includes only runtime plugin files. It excludes GitHub workflows, CI scripts, the build tool itself, and `HANDOFF.md`. GitHub Actions runs this builder for pushes and pull requests and uploads the resulting ZIP as a raw downloadable workflow artifact with no additional ZIP archive around it.
