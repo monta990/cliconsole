@@ -113,7 +113,21 @@
 
             const prompt = document.createElement('span');
             prompt.className = 'cliconsole-prompt';
-            prompt.textContent = 'glpi            const map = {
+            prompt.textContent = 'glpi' + String.fromCharCode(36);
+
+            const cursor = document.createElement('span');
+            cursor.className = 'cliconsole-cursor';
+            cursor.setAttribute('aria-hidden', 'true');
+
+            output.appendChild(prompt);
+            output.appendChild(document.createTextNode(' '));
+            output.appendChild(cursor);
+            output.scrollTop = output.scrollHeight;
+            transcriptStarted = false;
+        }
+
+        function setBadge(state) {
+            const map = {
                 ready: messages.ready,
                 running: messages.running,
                 completed: messages.completed,
