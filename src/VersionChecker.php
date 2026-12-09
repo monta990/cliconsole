@@ -17,7 +17,10 @@ final class VersionChecker
     private const CACHE_TTL = 3600;
     private const FAILURE_RETRY_TTL = 300;
 
-    public static function getStatus(): array
+    /**
+     * @param callable|null $releaseFetcher Optional fetch override for deterministic tests.
+     */
+    public static function getStatus(?callable $releaseFetcher = null): array
     {
         $current = PLUGIN_CLICONSOLE_VERSION;
         $cacheFile = self::getCacheFile();
@@ -40,7 +43,10 @@ final class VersionChecker
             return self::unavailableStatus($current);
         }
 
-        $remote = self::fetchLatestRelease();
+        $releaseResult = $releaseFetcher !== null
+            ? $releaseFetcher()
+            : self::fetchLatestRelease();
+        $remote = self::normalizeReleaseResult($releaseResult);
 
         if ($remote !== null) {
             $cache = [
@@ -98,6 +104,32 @@ final class VersionChecker
             'current' => $current,
             'latest' => $latest,
             'url' => $url,
+        ];
+    }
+
+    /**
+     * Normalize release data before it can be written to the persistent cache.
+     *
+     * @return array{version: string, url: string}|null
+     */
+    private static function normalizeReleaseResult(mixed $release): ?array
+    {
+        if (!is_array($release) || !is_string($release['version'] ?? null)) {
+            return null;
+        }
+
+        $version = self::normalizeVersion($release['version']);
+        if ($version === null) {
+            return null;
+        }
+
+        $url = is_string($release['url'] ?? null)
+            ? self::safeReleaseUrl($release['url'])
+            : null;
+
+        return [
+            'version' => $version,
+            'url' => $url ?? self::REPOSITORY . '/releases',
         ];
     }
 
