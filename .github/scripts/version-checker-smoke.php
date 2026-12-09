@@ -48,7 +48,12 @@ try {
         'success' => true,
     ], JSON_THROW_ON_ERROR));
 
-    $status = VersionChecker::getStatus();
+    $fetchAttempts = 0;
+    $status = VersionChecker::getStatus(static function () use (&$fetchAttempts): ?array {
+        $fetchAttempts++;
+        return null;
+    });
+    $assert($fetchAttempts === 1, 'The expired-cache case must invoke the controlled failing fetcher exactly once.');
     $assert(
         ($status['state'] ?? '') === 'unavailable',
         'An expired cache was incorrectly reported as a current authoritative version when remote GitHub access is unavailable.'
