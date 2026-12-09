@@ -35,7 +35,7 @@ The audit protection for `glpi:config:set` and `config:set` continues to withhol
 
 ## Validation to perform
 
-1. **Passed:** GitHub Actions completed successfully for PHP 8.3, 8.4, 8.5 and experimental PHP 8.6, security invariants, PSR-12 quality, plugin structure and the ZIP packaging/artifact step.
+1. **Passed on the CSP/release PR revision:** GitHub Actions completed successfully for PHP 8.3, 8.4, 8.5 and stable PHP 8.6, security invariants, PSR-12 quality, Twig CSP validation, plugin structure and ZIP packaging.
 2. **Passed:** runtime smoke tests reject `glpi:config:s`, `config:s`, `glpi:conf`, `glpi:config`, unknown names, and global options before the command.
 3. **Passed:** complete registered command names and exact prefix/alias variants normalize successfully.
 4. On a GLPI 12 installation, run the Teclib regression matrix with non-production test values and verify no positional values appear in either `GLPI_LOG_DIR/cliconsole.log` or session `metadata.json`.

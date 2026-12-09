@@ -71,5 +71,8 @@ jobs:
             php -l "$file"
           done
 
+      - name: Validate JavaScript syntax
+        run: node --check js/console.js
+
       - name: Run isolated CLI, worker, audit, and session smoke tests
         run: php .github/scripts/runtime-smoke.php
