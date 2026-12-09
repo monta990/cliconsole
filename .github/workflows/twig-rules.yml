@@ -1,0 +1,34 @@
+name: Twig CSP Rules
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cliconsole-twig-csp-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  twig-csp:
+    name: Twig template CSP rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@2.37.2
+        with:
+          php-version: '8.6'
+          extensions: simplexml
+          tools: none
+          coverage: none
+
+      - name: Validate Twig CSP rules and plugin declaration
+        run: php .github/scripts/validate-plugin.php

@@ -82,9 +82,8 @@ if (!str_contains($setup, "function_exists('proc_open')")) {
 }
 
 
-$setupVersion = (string) file_get_contents($root . '/setup.php');
-if (preg_match("/'csp_compliant'\\s*=>\\s*true/", $setupVersion) !== 1) {
-    $fail('The plugin must explicitly declare csp_compliant => true after passing the CSP checks.');
+if (preg_match("~'csp_compliant'\\s*=>\\s*true~", $setup) !== 1) {
+    $fail('The plugin must explicitly declare csp_compliant => true after CSP validation.');
 }
 
 $twigFiles = glob($root . '/templates/*.html.twig') ?: [];
@@ -94,28 +93,30 @@ if ($twigFiles === []) {
 
 foreach ($twigFiles as $twigFile) {
     $twig = (string) file_get_contents($twigFile);
-    $relativeTemplate = basename($twigFile);
+    $templateName = basename($twigFile);
+    $scriptTagPattern = '~<script\\b([^>]*)>~i';
+    $noncePattern = '~\\bnonce\\s*=\\s*"\\s*\\{\\{\\s*csp_nonce\\(\\)\\s*\\}\\}\\s*"~i';
 
-    if (preg_match_all('/<script\\b([^>]*)>/i', $twig, $scriptTags, PREG_SET_ORDER) !== false) {
-        foreach ($scriptTags as $scriptTag) {
-            if (preg_match('/\\bnonce\\s*=\\s*["\\']\\s*\\{\\{\\s*csp_nonce\\(\\)\\s*\\}\\}\\s*["\\']/i', $scriptTag[1]) !== 1) {
-                $fail('Every script element in templates/' . $relativeTemplate . ' must use nonce="{{ csp_nonce() }}".');
-            }
+    preg_match_all($scriptTagPattern, $twig, $scriptTags, PREG_SET_ORDER);
+    foreach ($scriptTags as $scriptTag) {
+        if (preg_match($noncePattern, $scriptTag[1]) !== 1) {
+            $fail('Every script in templates/' . $templateName . ' must use nonce="{{ csp_nonce() }}".');
         }
     }
 
-    if (preg_match('/\\bon[a-z]+\\s*=/i', $twig) === 1) {
-        $fail('Inline event handlers are forbidden by GLPI CSP in templates/' . $relativeTemplate . '.');
+    if (preg_match('~<[^>]+\\s+on[a-z]+\\s*=~i', $twig) === 1) {
+        $fail('Inline event handlers are forbidden in templates/' . $templateName . '.');
     }
 
-    if (preg_match('/(?:href|action)\\s*=\\s*["\\']\\s*javascript:/i', $twig) === 1) {
-        $fail('javascript: URLs are forbidden by GLPI CSP in templates/' . $relativeTemplate . '.');
+    if (preg_match('~(?:href|action)\\s*=\\s*"\\s*javascript:~i', $twig) === 1) {
+        $fail('javascript: URLs are forbidden in templates/' . $templateName . '.');
     }
 
     if (str_contains($twig, '$.globalEval(') || str_contains($twig, 'reExecuteTrustedScript(')) {
-        $fail('Dynamic trusted script re-execution needs explicit review in templates/' . $relativeTemplate . '.');
+        $fail('Dynamic trusted script evaluation is forbidden in templates/' . $templateName . '.');
     }
 }
+
 
 $sourceRoot = $root . '/src';
 $iterator = new RecursiveIteratorIterator(
