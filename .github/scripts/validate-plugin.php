@@ -91,9 +91,11 @@ if (!str_contains($setup, "'add_javascript']['cliconsole'][] = 'js/console.js'")
 }
 
 $cliDocumentationUrl = 'https://help.glpi-project.org/glpi-12/glpi-command-line-interface-cli/available-commands';
-$configurationTemplate = (string) file_get_contents($root . '/templates/configuration.html.twig');
-if (!str_contains($configurationTemplate, 'href="' . $cliDocumentationUrl . '"')) {
-    $fail('The configuration page must link to GLPI official CLI command documentation.');
+foreach (['configuration.html.twig', 'console.html.twig'] as $templateFile) {
+    $template = (string) file_get_contents($root . '/templates/' . $templateFile);
+    if (!str_contains($template, 'href="' . $cliDocumentationUrl . '"')) {
+        $fail('The ' . $templateFile . ' page must link to GLPI 12 official CLI command documentation.');
+    }
 }
 
 $documentationMessages = [
