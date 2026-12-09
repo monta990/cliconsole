@@ -25,6 +25,7 @@ $requiredFiles = [
     'templates/configuration.html.twig',
     'templates/console.html.twig',
     'js/console.js',
+    '.github/scripts/console-ui-smoke.cjs',
     'css/cliconsole.css',
     'locales/cliconsole.po',
     'locales/es_MX.po',
@@ -93,8 +94,16 @@ if (preg_match("~'csp_compliant'\\s*=>\\s*true~", $setup) !== 1) {
     $fail('The plugin must explicitly declare csp_compliant => true after CSP validation.');
 }
 
-if (!str_contains($setup, "'add_javascript']['cliconsole'][] = 'js/console.js'")) {
-    $fail('The console JavaScript must be registered through GLPI add_javascript so GLPI can apply its CSP nonce.');
+$consoleController = (string) file_get_contents($root . '/src/Controller/ConsoleController.php');
+if (!str_contains($consoleController, "\\Html::script('/plugins/cliconsole/js/console.js', [], false)")) {
+    $fail('The console route must emit its JavaScript through GLPI Html::script() so CSP-enabled versions receive a nonce.');
+}
+$consoleTemplate = (string) file_get_contents($root . '/templates/console.html.twig');
+if (!str_contains($consoleTemplate, '{{ console_script|raw }}')) {
+    $fail('The console template must render the route-scoped, GLPI-generated console script tag.');
+}
+if (str_contains($setup, 'add_javascript')) {
+    $fail('The console client must be loaded only on its own route, not globally through add_javascript.');
 }
 
 $cliDocumentationUrl = 'https://help.glpi-project.org/glpi-12/glpi-command-line-interface-cli/available-commands';
