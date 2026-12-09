@@ -26,7 +26,7 @@ if (!defined('GLPI_PLUGIN_DOC_DIR')) {
     define('GLPI_PLUGIN_DOC_DIR', $temporaryRoot);
 }
 if (!defined('PLUGIN_CLICONSOLE_VERSION')) {
-    define('PLUGIN_CLICONSOLE_VERSION', '1.0.5');
+    define('PLUGIN_CLICONSOLE_VERSION', '1.0.6');
 }
 if (!defined('GLPI_FILES_DIR')) {
     define('GLPI_FILES_DIR', $temporaryRoot);
@@ -61,16 +61,16 @@ try {
     // A fresh success cache is allowed only within the configured cache period.
     file_put_contents($cacheFile, json_encode([
         'checked_at' => time(),
-        'version' => '1.0.6',
-        'url' => 'https://github.com/monta990/cliconsole/releases/tag/1.0.6',
+        'version' => '1.0.7',
+        'url' => 'https://github.com/monta990/cliconsole/releases/tag/1.0.7',
         'success' => true,
     ], JSON_THROW_ON_ERROR));
 
     $status = VersionChecker::getStatus();
     $assert(($status['state'] ?? '') === 'update', 'The checker did not recognize a newer cached release.');
-    $assert(($status['latest'] ?? '') === '1.0.6', 'The checker did not preserve the newest cached version.');
+    $assert(($status['latest'] ?? '') === '1.0.7', 'The checker did not preserve the newest cached version.');
     $assert(
-        ($status['url'] ?? '') === 'https://github.com/monta990/cliconsole/releases/tag/1.0.6',
+        ($status['url'] ?? '') === 'https://github.com/monta990/cliconsole/releases/tag/1.0.7',
         'The checker returned an unexpected release URL.'
     );
 
