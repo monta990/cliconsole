@@ -100,6 +100,11 @@ if (!str_contains($setup, 'Hooks::ADD_CSS') || !str_contains($setup, "'css/clico
 if (!str_contains($setup, 'Hooks::ADD_JAVASCRIPT') || !str_contains($setup, "'js/console.js'")) {
     $fail('The console client must be registered through GLPI Hooks::ADD_JAVASCRIPT for CSP-aware loading.');
 }
+foreach (['css/cliconsole.css', 'js/console.js'] as $legacyResource) {
+    if (is_file($root . '/' . $legacyResource)) {
+        $fail('GLPI plugin assets must be stored under public/: ' . $legacyResource);
+    }
+}
 $consoleController = (string) file_get_contents($root . '/src/Controller/ConsoleController.php');
 $consoleTemplate = (string) file_get_contents($root . '/templates/console.html.twig');
 if (str_contains($consoleController, 'Html::script(') || str_contains($consoleTemplate, 'console_script')) {
