@@ -11,7 +11,6 @@
      data-input-url="{{ input_url }}"
      data-output-url="{{ output_url }}"
      data-control-url="{{ control_url }}"
-     data-csrf-token="{{ csrf_token() }}"
      data-message-ready="{{ __('Ready', 'cliconsole') }}"
      data-message-running="{{ __('Running', 'cliconsole') }}"
      data-message-completed="{{ __('Completed', 'cliconsole') }}"
@@ -94,63 +93,69 @@
             </div>
 
             <div class="card cliconsole-card">
-                <div class="card-header d-flex align-items-center justify-content-between">
-                    <div class="d-flex align-items-center gap-2">
-                        <i class="ti ti-terminal-2" aria-hidden="true"></i>
-                        <span>{{ __('Terminal', 'cliconsole') }}</span>
-                    </div>
-                    <span id="cliconsole-status-badge" class="badge bg-secondary-lt px-2 py-2">
-                        {{ __('Ready', 'cliconsole') }}
-                    </span>
-                </div>
-
-                <div class="card-body p-0">
-                    <div class="cliconsole-window">
-                        <div class="cliconsole-window-bar">
-                            <span class="cliconsole-dot"></span>
-                            <span class="cliconsole-dot"></span>
-                            <span class="cliconsole-dot"></span>
+                <div class="cliconsole-window">
+                    <div class="cliconsole-window-bar">
+                        <div class="cliconsole-window-identity">
+                            <span class="cliconsole-dot cliconsole-dot-red" aria-hidden="true"></span>
+                            <span class="cliconsole-dot cliconsole-dot-yellow" aria-hidden="true"></span>
+                            <span class="cliconsole-dot cliconsole-dot-green" aria-hidden="true"></span>
+                            <span class="cliconsole-window-title">{{ __('Terminal', 'cliconsole') }}</span>
+                            <span class="cliconsole-window-context">GLPI CLI</span>
                         </div>
-
-                        <pre id="cliconsole-output" class="cliconsole-output"><span class="cliconsole-prompt">$</span> </pre>
+                        <span id="cliconsole-status-badge"
+                              class="badge cliconsole-status-badge cliconsole-status-ready"
+                              aria-live="polite">
+                            {{ __('Ready', 'cliconsole') }}
+                        </span>
                     </div>
 
-                    <div class="cliconsole-commandbar p-3 border-top">
-                        <div class="input-group input-group-lg">
-                            <span id="cliconsole-input-prefix" class="input-group-text font-monospace">$</span>
+                    <pre id="cliconsole-output"
+                         class="cliconsole-output"
+                         role="log"
+                         aria-live="polite"
+                         aria-relevant="additions text"
+                         tabindex="0"><span class="cliconsole-initial-prompt"><span class="cliconsole-prompt">glpi$</span> <span class="cliconsole-cursor" aria-hidden="true"></span></span></pre>
+
+                    <div class="cliconsole-commandbar">
+                        <div class="input-group input-group-lg cliconsole-input-group">
+                            <span id="cliconsole-input-prefix" class="input-group-text cliconsole-input-prefix font-monospace">$</span>
                             <input id="cliconsole-command"
                                    type="text"
-                                   class="form-control font-monospace"
+                                   class="form-control font-monospace cliconsole-command-input"
                                    autocomplete="off"
                                    spellcheck="false"
+                                   aria-label="{{ __('Enter a GLPI command...', 'cliconsole') }}"
                                    placeholder="{{ __('Enter a GLPI command...', 'cliconsole') }}"
                                    {% if not php_binary %}disabled{% endif %}>
                             <button id="cliconsole-action"
-                                    class="btn btn-primary"
+                                    class="btn btn-warning cliconsole-run-button"
                                     type="button"
                                     {% if not php_binary %}disabled{% endif %}>
                                 <i class="ti ti-player-play me-1" aria-hidden="true"></i>
                                 {{ __('Run', 'cliconsole') }}
                             </button>
                             <button id="cliconsole-stop"
-                                    class="btn btn-danger d-none"
+                                    class="btn btn-danger d-none cliconsole-stop-button"
                                     type="button">
                                 <i class="ti ti-player-stop me-1" aria-hidden="true"></i>
                                 {{ __('Stop', 'cliconsole') }}
                             </button>
                             <button id="cliconsole-clear"
-                                    class="btn btn-secondary"
+                                    class="btn btn-secondary cliconsole-clear-button"
                                     type="button">
                                 <i class="ti ti-trash me-1" aria-hidden="true"></i>
                                 {{ __('Clear', 'cliconsole') }}
                             </button>
                         </div>
 
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
-                            <div id="cliconsole-status" class="small text-muted">
+                        <div class="cliconsole-terminal-footer">
+                            <div id="cliconsole-status"
+                                 class="small cliconsole-status cliconsole-status-ready"
+                                 role="status"
+                                 aria-live="polite">
                                 {{ __('Ready. Enter a GLPI console command.', 'cliconsole') }}
                             </div>
-                            <div class="small text-muted font-monospace">
+                            <div class="small cliconsole-interactive-hint">
                                 {{ __('Interactive mode:', 'cliconsole') }}
                                 {{ __('commands can request input while they are running.', 'cliconsole') }}
                             </div>
