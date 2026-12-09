@@ -85,3 +85,6 @@ jobs:
 
       - name: Run release version-checker smoke tests
         run: php .github/scripts/version-checker-smoke.php
+
+      - name: Run release version-checker smoke tests
+        run: php .github/scripts/version-checker-smoke.php
