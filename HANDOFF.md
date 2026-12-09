@@ -6,7 +6,7 @@
 - Base version: 1.0.5
 - Branch: `fix/csp-twig-release-artifacts`
 - Purpose: GLPI CSP compatibility, reproducible installation packaging, Node.js 24 artifact upload, and PHP 8.7 experimental CI coverage.
-- Status: implementation and automated workflow checks are running on the pull request; live GLPI integration testing and publication remain pending.
+- Status: implementation, package generation, and all automated GitHub Actions checks passed for the 1.0.6 PR revision. Live GLPI integration testing and publication remain pending.
 
 ## Changes
 
@@ -39,10 +39,10 @@ The console page passes endpoints, CSRF token, and translated UI strings through
 
 ## Validation
 
-1. The previous PR revision passed PHP 8.3–8.6, PHP 8.7 nightly, security invariants, PSR-12 quality, Twig CSP validation, plugin structure and package generation.
-2. The latest package workflow validated all required entries, ZIP integrity, and checksum generation.
-3. The raw ZIP artifact was downloaded and verified to contain the installable plugin archive directly.
-4. Recheck all Actions after the 1.0.6 version/changelog update.
+1. **Passed:** PHP 8.3, 8.4, 8.5, 8.6 and experimental PHP 8.7 nightly CI matrix.
+2. **Passed:** security invariants, PSR-12 quality, Twig CSP validation, plugin structure and package generation.
+3. **Passed:** generated `cliconsole-1.0.6.zip` with 24 entries (130,189 bytes); ZIP integrity and SHA-256 verification succeeded.
+4. **Passed:** downloaded the raw ZIP artifact and verified that it is the installable plugin itself, not an artifact ZIP containing another ZIP.
 5. On a GLPI 12 installation, verify console rendering and script loading on GLPI 12.0.0 and CSP enforcement on GLPI 12.0.4 or later.
 
 ## Deployment notes
@@ -59,6 +59,6 @@ The command name must be the first token. Symfony global options placed before t
 
 ## Next steps
 
-- Review the updated pull request and all 1.0.6 CI results.
+- Complete live verification on the target GLPI 12 server.
 - Verify behavior on the target GLPI 12 server.
 - After validation, publish the matching 1.0.6 tag and release assets.
