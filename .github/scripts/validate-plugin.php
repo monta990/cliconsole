@@ -102,11 +102,16 @@ $documentationMessages = [
     'You can consult the list of available GLPI console commands in the official documentation.',
     'View CLI documentation',
 ];
-foreach ($documentationMessages as $message) {
-    if (!str_contains($configurationTemplate, "__('" . $message . "', 'cliconsole')")) {
-        $fail('The configuration page must expose the translatable CLI documentation message: ' . $message);
+foreach (['configuration.html.twig', 'console.html.twig'] as $templateFile) {
+    $template = (string) file_get_contents($root . '/templates/' . $templateFile);
+    foreach ($documentationMessages as $message) {
+        if (!str_contains($template, "__('" . $message . "', 'cliconsole')")) {
+            $fail('The ' . $templateFile . ' page must expose the translatable CLI documentation message: ' . $message);
+        }
     }
+}
 
+foreach ($documentationMessages as $message) {
     foreach (['cliconsole.po', 'es_MX.po'] as $catalogFile) {
         $catalog = (string) file_get_contents($root . '/locales/' . $catalogFile);
         if (!str_contains($catalog, 'msgid "' . $message . '"')) {
