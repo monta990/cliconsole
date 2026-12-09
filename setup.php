@@ -16,7 +16,6 @@ function plugin_init_cliconsole(): void
     global $PLUGIN_HOOKS;
 
     $PLUGIN_HOOKS['add_css']['cliconsole'][] = 'css/cliconsole.css';
-    $PLUGIN_HOOKS['add_javascript']['cliconsole'][] = 'js/console.js';
 
     // Native plugin "Configure" action -> modern Controller route.
     $PLUGIN_HOOKS[Hooks::CONFIG_PAGE]['cliconsole'] = 'config';
