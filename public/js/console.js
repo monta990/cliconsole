@@ -108,6 +108,282 @@
             append(command + '\n', 'cliconsole-command');
         }
 
+        function renderReadyPrompt() {
+            output.replaceChildren();
+
+            const prompt = document.createElement('span');
+            prompt.className = 'cliconsole-prompt';
+            prompt.textContent = 'glpi            const map = {
+                ready: messages.ready,
+                running: messages.running,
+                completed: messages.completed,
+                error: messages.error,
+                stopped: messages.stopped
+            };
+            badge.className = 'badge cliconsole-status-badge cliconsole-status-' + state;
+            badge.textContent = map[state] || messages.ready;
+        }
+
+        function setStatus(state, message) {
+            status.className = 'small cliconsole-status cliconsole-status-' + state;
+            status.textContent = message;
+        }
+
+        async function post(url, fields) {
+            const body = new URLSearchParams(fields);
+            const response = await fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                    'Accept': 'application/json'
+                },
+                body
+            });
+
+            const responseText = await response.text();
+            let data;
+            try {
+                data = JSON.parse(responseText);
+            } catch {
+                throw new Error(responseText || ('HTTP ' + response.status));
+            }
+
+            if (!response.ok || data.success === false) {
+                throw new Error(data.message || responseText || ('HTTP ' + response.status));
+            }
+
+            return data;
+        }
+
+        function setRunning(value) {
+            running = value;
+            runButton.classList.toggle('d-none', value);
+            runButton.disabled = value || starting;
+            stopButton.classList.toggle('d-none', !value);
+            clearButton.disabled = value;
+            prefix.textContent = value ? '>' : '$';
+        }
+
+        async function startCommand() {
+            const command = input.value.trim();
+            if (!command || running || starting) {
+                return;
+            }
+
+            starting = true;
+            runButton.disabled = true;
+            setBadge('running');
+            setStatus('running', messages.starting);
+
+            try {
+                const started = await post(startUrl, {command});
+                if (typeof started.session !== 'string' || !/^[a-f0-9]{64}$/.test(started.session)) {
+                    throw new Error(messages.startFailed);
+                }
+
+                session = started.session;
+                stdoutOffset = 0;
+                stderrOffset = 0;
+
+                appendCommand(command);
+                commandHistory.push(command);
+                historyCursor = commandHistory.length;
+                historyDraft = '';
+                input.value = '';
+
+                setRunning(true);
+                setStatus('running', messages.starting);
+
+                await post(runUrl, {session, command});
+                await poll();
+            } catch (error) {
+                appendLine('ERROR: ' + error.message, 'cliconsole-error');
+                setBadge('error');
+                setStatus('error', messages.startFailed);
+                session = null;
+                setRunning(false);
+            } finally {
+                starting = false;
+                runButton.disabled = running;
+            }
+        }
+
+        async function sendInput() {
+            if (!session || !running || input.value === '') {
+                return;
+            }
+
+            const value = input.value;
+            try {
+                await post(inputUrl, {session, input: value});
+                appendLine('> ' + value, 'cliconsole-input');
+                input.value = '';
+                setStatus('running', messages.inputSent);
+                input.focus();
+            } catch (error) {
+                appendLine('ERROR: ' + error.message, 'cliconsole-error');
+                setStatus('error', messages.connectionInterrupted);
+            }
+        }
+
+        async function poll() {
+            if (!session) {
+                return;
+            }
+
+            try {
+                const data = await post(outputUrl, {
+                    session,
+                    stdout_offset: String(stdoutOffset),
+                    stderr_offset: String(stderrOffset)
+                });
+
+                if (data.stdout) {
+                    append(data.stdout);
+                }
+                if (data.stderr) {
+                    append(data.stderr, 'cliconsole-error');
+                }
+
+                stdoutOffset = data.stdout_offset ?? stdoutOffset;
+                stderrOffset = data.stderr_offset ?? stderrOffset;
+
+                const state = data.status?.state || 'running';
+                if (state === 'finished') {
+                    const successful = Number(data.status?.exit_code ?? 0) === 0;
+                    appendLine(
+                        successful ? messages.processSuccess : messages.processError,
+                        successful ? 'cliconsole-process-success' : 'cliconsole-error'
+                    );
+                    setBadge(successful ? 'completed' : 'error');
+                    setStatus(successful ? 'completed' : 'error', successful ? messages.processFinished : messages.processError);
+                    setRunning(false);
+                    session = null;
+                    timer = null;
+                    return;
+                }
+
+                if (state === 'terminated') {
+                    appendLine(messages.processStopped, 'cliconsole-process-stopped');
+                    setBadge('stopped');
+                    setStatus('stopped', messages.processStopped);
+                    setRunning(false);
+                    session = null;
+                    timer = null;
+                    return;
+                }
+
+                if (state === 'error') {
+                    appendLine(messages.processError, 'cliconsole-error');
+                    setBadge('error');
+                    setStatus('error', messages.processError);
+                    setRunning(false);
+                    session = null;
+                    timer = null;
+                    return;
+                }
+
+                setStatus('running', messages.runningWaiting);
+                timer = window.setTimeout(poll, 300);
+            } catch (error) {
+                appendLine('ERROR: ' + error.message, 'cliconsole-error');
+                setBadge('error');
+                setStatus('error', messages.connectionInterrupted);
+                setRunning(false);
+                session = null;
+                timer = null;
+            }
+        }
+
+        async function stopCommand() {
+            if (!session || !running) {
+                return;
+            }
+
+            try {
+                await post(controlUrl, {session, action: 'terminate'});
+                setStatus('running', messages.stopping);
+            } catch (error) {
+                appendLine('ERROR: ' + error.message, 'cliconsole-error');
+                setStatus('error', messages.connectionInterrupted);
+            }
+        }
+
+        runButton.addEventListener('click', startCommand);
+        stopButton.addEventListener('click', stopCommand);
+        input.addEventListener('keydown', event => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                if (running) {
+                    void sendInput();
+                } else {
+                    void startCommand();
+                }
+                return;
+            }
+
+            if (running || event.ctrlKey || event.altKey || event.metaKey) {
+                return;
+            }
+
+            if (event.key === 'ArrowUp' && commandHistory.length > 0) {
+                event.preventDefault();
+                if (historyCursor === commandHistory.length) {
+                    historyDraft = input.value;
+                }
+                historyCursor = Math.max(0, historyCursor - 1);
+                input.value = commandHistory[historyCursor];
+            } else if (event.key === 'ArrowDown' && historyCursor < commandHistory.length) {
+                event.preventDefault();
+                historyCursor = Math.min(commandHistory.length, historyCursor + 1);
+                input.value = historyCursor === commandHistory.length
+                    ? historyDraft
+                    : commandHistory[historyCursor];
+            }
+        });
+
+        clearButton.addEventListener('click', () => {
+            if (running || starting) {
+                return;
+            }
+            if (timer !== null) {
+                window.clearTimeout(timer);
+                timer = null;
+            }
+
+            renderReadyPrompt();
+            historyCursor = commandHistory.length;
+            historyDraft = '';
+            setBadge('ready');
+            setStatus('ready', messages.readyPrompt);
+            input.value = '';
+            input.focus();
+        });
+
+        setBadge('ready');
+        setStatus('ready', messages.readyPrompt);
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize, {once: true});
+    } else {
+        initialize();
+    }
+})();
+;
+
+            const cursor = document.createElement('span');
+            cursor.className = 'cliconsole-cursor';
+            cursor.setAttribute('aria-hidden', 'true');
+
+            output.appendChild(prompt);
+            output.appendChild(document.createTextNode(' '));
+            output.appendChild(cursor);
+            output.scrollTop = output.scrollHeight;
+            transcriptStarted = false;
+        }
+
         function setBadge(state) {
             const map = {
                 ready: messages.ready,
