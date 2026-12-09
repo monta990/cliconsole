@@ -21,7 +21,7 @@ function plugin_init_cliconsole(): void
     // Native plugin "Configure" action -> modern Controller route.
     $PLUGIN_HOOKS[Hooks::CONFIG_PAGE]['cliconsole'] = 'config';
 
-    if (!\\Plugin::isPluginActive('cliconsole')) {
+    if (!\Plugin::isPluginActive('cliconsole')) {
         return;
     }
 
