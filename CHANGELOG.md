@@ -19,6 +19,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - Refresh successful GitHub release checks hourly and retry failed checks after a short backoff.
 - Do not present stale cached release information as the latest published version.
 - Remove the redundant Cancel action from configuration; the existing Back to console link provides the same navigation.
+- Remove the duplicate command documentation paragraph from configuration; the link remains on the main console page.
 
 ### Fixed
 
