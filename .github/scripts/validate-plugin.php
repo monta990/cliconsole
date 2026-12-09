@@ -255,7 +255,6 @@ foreach ($scanFiles as $scanFile) {
     if ($hasJavascriptUrl($source)) {
         $fail('javascript: URLs are forbidden by GLPI CSP in ' . $relativeFile . '.');
     }
-
 }
 
 
