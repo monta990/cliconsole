@@ -158,7 +158,7 @@ final class VersionChecker
 
         try {
             $data = json_decode($body, true, 8, JSON_THROW_ON_ERROR);
-        } catch (\\JsonException) {
+        } catch (\JsonException) {
             return null;
         }
 
