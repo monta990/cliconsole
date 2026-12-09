@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Usage:
  *   php tools/build-zip.php
  *   php tools/build-zip.php /path/to/output-directory
- *   php tools/build-zip.php /path/to/cliconsole-1.0.5.zip
+ *   php tools/build-zip.php /path/to/cliconsole-<version>.zip
  *
  * The archive contains a single top-level "cliconsole/" directory and only
  * the runtime plugin files. CI tooling, tests, Git metadata and handoff notes
@@ -55,7 +55,7 @@ if (!is_file($manifestPath)) {
 $manifest = file_get_contents($manifestPath);
 if (
     $manifest === false
-    || preg_match('/<num>\s*' . preg_quote($version, '/') . '\s*<\/num>/', $manifest) !== 1
+    || preg_match('/<num>\\s*' . preg_quote($version, '/') . '\\s*<\\/num>/', $manifest) !== 1
 ) {
     $fail('The version in plugin.xml does not match setup.php (' . $version . ').');
 }
