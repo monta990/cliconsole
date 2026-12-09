@@ -42,6 +42,7 @@ final class ConsoleController extends AbstractController
             'input_url' => rtrim($CFG_GLPI['root_doc'], '/') . '/plugins/cliconsole/ajax/Console/Input',
             'output_url' => rtrim($CFG_GLPI['root_doc'], '/') . '/plugins/cliconsole/ajax/Console/Output',
             'control_url' => rtrim($CFG_GLPI['root_doc'], '/') . '/plugins/cliconsole/ajax/Console/Control',
+            'console_script' => \\Html::script('/plugins/cliconsole/js/console.js', [], false),
         ]);
     }
 
