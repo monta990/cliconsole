@@ -384,3 +384,14 @@
         animation: none;
     }
 }
+
+/* Keep the footer status inline; only the window badge uses a filled status pill. */
+.cliconsole-terminal-footer .cliconsole-status-ready,
+.cliconsole-terminal-footer .cliconsole-status-completed,
+.cliconsole-terminal-footer .cliconsole-status-running,
+.cliconsole-terminal-footer .cliconsole-status-error,
+.cliconsole-terminal-footer .cliconsole-status-stopped {
+    border: 0;
+    background: transparent;
+    padding: 0;
+}
