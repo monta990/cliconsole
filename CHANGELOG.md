@@ -6,6 +6,32 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.7] - 2026-12-09
+
+### Added
+
+- Display the installed plugin version beside the GLPI CLI terminal label.
+- Add an accessible close icon to the configuration Cancel action.
+- Restore the `glpi# Changelog - CLI Console
+
+All notable changes to this project are documented in this file.
+
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+Versioning follows [Semantic Versioning](https://semver.org/).
+
+ prompt and blinking cursor after clearing the terminal.
+
+### Changed
+
+- Refresh successful GitHub release checks hourly and retry failed checks after a short backoff.
+- Do not present stale cached release information as the latest published version.
+
+### Fixed
+
+- Preserve a visible ready prompt after clearing the terminal without duplicating it when the next command is entered.
+- Add regression coverage for the restored terminal prompt, cursor, Cancel icon, dynamic version label, and release-check cache behavior.
+
 ## [1.0.6] - 2026-12-09
 
 ### Added
