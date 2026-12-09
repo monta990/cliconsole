@@ -7,20 +7,20 @@ const vm = require('node:vm');
 const source = fs.readFileSync('public/js/console.js', 'utf8');
 const consoleTemplate = fs.readFileSync('templates/console.html.twig', 'utf8');
 const configurationTemplate = fs.readFileSync('templates/configuration.html.twig', 'utf8');
-const controllerSource = fs.readFileSync('src/Controller/ConsoleController.php', 'utf8');
+const setupSource = fs.readFileSync('setup.php', 'utf8');
 
 assert.ok(
     configurationTemplate.includes('<i class="ti ti-x me-1" aria-hidden="true"></i>'),
     'The configuration Cancel action must include an accessible icon.'
 );
 assert.ok(
-    consoleTemplate.includes('<span class="cliconsole-window-context">GLPI CLI {{ plugin_version }}</span>'),
-    'The terminal header must display the installed plugin version after GLPI CLI.'
+    consoleTemplate.includes("<span class=\"cliconsole-window-context\">GLPI CLI {{ constant('PLUGIN_CLICONSOLE_VERSION') }}</span>"),
+    'The terminal header must render the plugin version directly from its PHP constant.'
 );
 assert.match(
-    controllerSource,
-    /'plugin_version'\s*=>\s*PLUGIN_CLICONSOLE_VERSION/,
-    'The console controller must provide the installed plugin version dynamically.'
+    setupSource,
+    /define\('PLUGIN_CLICONSOLE_VERSION',\s*'1\.0\.7'\)/,
+    'The plugin setup must declare the current version used by the terminal label.'
 );
 
 const listeners = new Map();
