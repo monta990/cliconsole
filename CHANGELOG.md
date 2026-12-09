@@ -12,15 +12,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 - Display the installed plugin version beside the GLPI CLI terminal label.
 - Add an accessible close icon to the configuration Cancel action.
-- Restore the `glpi# Changelog - CLI Console
-
-All notable changes to this project are documented in this file.
-
-Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
-
-Versioning follows [Semantic Versioning](https://semver.org/).
-
- prompt and blinking cursor after clearing the terminal.
+- Restore the `glpi$` prompt and blinking cursor after clearing the terminal.
 
 ### Changed
 
