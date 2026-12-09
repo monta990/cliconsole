@@ -81,6 +81,42 @@ if (!str_contains($setup, "function_exists('proc_open')")) {
     $fail('The activation prerequisite for proc_open() is missing.');
 }
 
+
+$setupVersion = (string) file_get_contents($root . '/setup.php');
+if (preg_match("/'csp_compliant'\\s*=>\\s*true/", $setupVersion) !== 1) {
+    $fail('The plugin must explicitly declare csp_compliant => true after passing the CSP checks.');
+}
+
+$twigFiles = glob($root . '/templates/*.html.twig') ?: [];
+if ($twigFiles === []) {
+    $fail('No Twig templates were found for CSP validation.');
+}
+
+foreach ($twigFiles as $twigFile) {
+    $twig = (string) file_get_contents($twigFile);
+    $relativeTemplate = basename($twigFile);
+
+    if (preg_match_all('/<script\\b([^>]*)>/i', $twig, $scriptTags, PREG_SET_ORDER) !== false) {
+        foreach ($scriptTags as $scriptTag) {
+            if (preg_match('/\\bnonce\\s*=\\s*["\\']\\s*\\{\\{\\s*csp_nonce\\(\\)\\s*\\}\\}\\s*["\\']/i', $scriptTag[1]) !== 1) {
+                $fail('Every script element in templates/' . $relativeTemplate . ' must use nonce="{{ csp_nonce() }}".');
+            }
+        }
+    }
+
+    if (preg_match('/\\bon[a-z]+\\s*=/i', $twig) === 1) {
+        $fail('Inline event handlers are forbidden by GLPI CSP in templates/' . $relativeTemplate . '.');
+    }
+
+    if (preg_match('/(?:href|action)\\s*=\\s*["\\']\\s*javascript:/i', $twig) === 1) {
+        $fail('javascript: URLs are forbidden by GLPI CSP in templates/' . $relativeTemplate . '.');
+    }
+
+    if (str_contains($twig, '$.globalEval(') || str_contains($twig, 'reExecuteTrustedScript(')) {
+        $fail('Dynamic trusted script re-execution needs explicit review in templates/' . $relativeTemplate . '.');
+    }
+}
+
 $sourceRoot = $root . '/src';
 $iterator = new RecursiveIteratorIterator(
     new RecursiveDirectoryIterator($sourceRoot, FilesystemIterator::SKIP_DOTS)
