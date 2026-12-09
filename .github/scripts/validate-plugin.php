@@ -106,6 +106,22 @@ if (str_contains($setup, 'add_javascript')) {
     $fail('The console client must be loaded only on its own route, not globally through add_javascript.');
 }
 
+$zipBuilder = (string) file_get_contents($root . '/tools/build-zip.php');
+$releaseFilesStart = strpos($zipBuilder, '$releaseFiles = [');
+$releaseDirectoriesStart = strpos($zipBuilder, '$releaseDirectories = [');
+if ($releaseFilesStart === false || $releaseDirectoriesStart === false || $releaseDirectoriesStart <= $releaseFilesStart) {
+    $fail('The package builder release file list could not be inspected.');
+}
+$releaseFilesDeclaration = substr($zipBuilder, $releaseFilesStart, $releaseDirectoriesStart - $releaseFilesStart);
+foreach (['config.png', 'user.png'] as $excludedScreenshot) {
+    if (str_contains($releaseFilesDeclaration, "'" . $excludedScreenshot . "'")) {
+        $fail('The installable ZIP must not include the source screenshot ' . $excludedScreenshot . '.');
+    }
+}
+if (!str_contains($zipBuilder, "in_array($entryName, ['cliconsole/config.png', 'cliconsole/user.png'], true)")) {
+    $fail('The package builder must reject documentation screenshots if they are added to the archive by another path.');
+}
+
 $cliDocumentationUrl = 'https://help.glpi-project.org/glpi-12/glpi-command-line-interface-cli/available-commands';
 foreach (['configuration.html.twig', 'console.html.twig'] as $templateFile) {
     $template = (string) file_get_contents($root . '/templates/' . $templateFile);
