@@ -77,5 +77,8 @@ jobs:
       - name: Validate JavaScript syntax
         run: node --check js/console.js
 
+      - name: Test console Run and Clear controls
+        run: node .github/scripts/console-ui-smoke.cjs
+
       - name: Run isolated CLI, worker, audit, and session smoke tests
         run: php .github/scripts/runtime-smoke.php
