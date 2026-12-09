@@ -6,7 +6,7 @@
 - Base version: 1.0.5
 - Branch: `fix/csp-twig-release-artifacts`
 - Purpose: GLPI CSP compatibility, reproducible installation packaging, Node.js 24 artifact upload, and PHP 8.7 experimental CI coverage.
-- Status: automated CI, Run/Clear UI smoke coverage, security, CSP, quality, package and SHA-256 checks passed for the 1.0.6 revision. Live GLPI installation verification remains pending.
+- Status: the resource layout now follows GLPI 12's public plugin asset resolver. Final CI and package validation for this 1.0.6 revision are running; live GLPI installation verification remains pending.
 
 ## Changes
 
@@ -36,19 +36,19 @@ The console page passes endpoints, CSRF token, and translated UI strings through
 - Run `php tools/build-zip.php` from the repository root (PHP 8.3+ with ext-zip). The explicit ZIP-path example in the README quotes the path and tells users to replace its version placeholder.
 - Default output: `dist/cliconsole-1.0.6.zip`.
 - An output directory or an explicit ZIP path can be supplied as the first argument.
-- The ZIP contains the installable `cliconsole/` directory (including `public/`) and excludes CI tooling, GitHub workflows, the builder, and HANDOFF.md.
+- The ZIP contains the installable `cliconsole/` directory, including `public/css/cliconsole.css` and `public/js/console.js`, and excludes CI tooling, GitHub workflows, the builder, HANDOFF.md, `config.png` and `user.png`.
 - The plugin workflow uploads the ZIP as a raw artifact and the SHA-256 sidecar separately; the download is the installable ZIP itself, not an artifact ZIP containing another ZIP.
 - Published GitHub Releases receive the versioned installation ZIP and a portable `.sha256` sidecar that passes `sha256sum -c` after download.
 - The CI upload uses `actions/upload-artifact@v7.0.2` (Node.js 24).
 
 ## Validation
 
-1. **Passed:** PHP 8.3, 8.4, 8.5, 8.6 and experimental PHP 8.7 nightly CI matrix.
-2. **Passed:** JavaScript syntax and console UI smoke test, including Run requests (Start, Run, Output) and Clear behavior.
-3. **Passed:** security invariants, PSR-12 quality, Twig CSP validation, plugin structure and package generation.
-4. **Passed:** generated `cliconsole-1.0.6.zip` (65,700 bytes, 22 entries); ZIP integrity and SHA-256 verified.
-5. **Passed:** confirmed the final installation ZIP excludes `cliconsole/user.png` and `cliconsole/config.png`.
-6. Live verification on a GLPI 12 instance is still required to validate the rendered script and interactive requests in the actual deployment.
+1. Confirm GLPI 12.0.3 resolves plugin resources from the plugin `public/` directory.
+2. Verify that `Hooks::ADD_CSS` registers `css/cliconsole.css` and `Hooks::ADD_JAVASCRIPT` registers `js/console.js`, while the corresponding files live under `public/css/` and `public/js/`.
+3. Run PHP 8.3–8.6 required CI and PHP 8.7 experimental CI, including the Run/Clear UI smoke test.
+4. Run CSP, security, quality and package workflows.
+5. Verify the 1.0.6 ZIP includes the public CSS/JS paths, excludes legacy root `css/` and `js/` resources, and contains neither `config.png` nor `user.png`.
+6. Install the resulting package on GLPI 12.0.3 and confirm both asset requests return HTTP 200 and the terminal controls respond.
 
 ## Deployment notes
 
