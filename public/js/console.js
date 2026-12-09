@@ -281,9 +281,7 @@
                 }
 
                 setStatus('running', messages.runningWaiting);
-                timer = window.setTimeout(() => {
-                    void poll();
-                }, 300);
+                timer = window.setTimeout(poll, 300);
             } catch (error) {
                 appendLine('ERROR: ' + error.message, 'cliconsole-error');
                 setBadge('error');
@@ -308,12 +306,8 @@
             }
         }
 
-        runButton.addEventListener('click', () => {
-            void startCommand();
-        });
-        stopButton.addEventListener('click', () => {
-            void stopCommand();
-        });
+        runButton.addEventListener('click', startCommand);
+        stopButton.addEventListener('click', stopCommand);
         input.addEventListener('keydown', event => {
             if (event.key === 'Enter') {
                 event.preventDefault();
