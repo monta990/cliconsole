@@ -101,7 +101,7 @@ Or provide an explicit ZIP file path. Replace `<version>` with the plugin's actu
 php tools/build-zip.php '/path/to/cliconsole-<version>.zip'
 ```
 
-The builder reads the version from `setup.php`, verifies that `plugin.xml` matches, creates a `cliconsole/` top-level folder, checks the resulting archive, and includes only runtime plugin files. It excludes GitHub workflows, CI scripts, the build tool itself, `HANDOFF.md`, and the source screenshots `user.png` and `config.png`. GitHub Actions runs this builder for pushes and pull requests and uploads the resulting ZIP as a raw downloadable workflow artifact with no additional ZIP archive around it.
+The builder reads the version from `setup.php`, verifies that `plugin.xml` matches, creates a `cliconsole/` top-level folder, checks the resulting archive, and includes only runtime plugin files. GLPI plugin stylesheets and scripts are stored under `public/css/` and `public/js/`, while the hooks refer to their public URL paths without the `public/` prefix. The package excludes GitHub workflows, CI scripts, the build tool itself, `HANDOFF.md`, and the source screenshots `user.png` and `config.png`. GitHub Actions runs this builder for pushes and pull requests and uploads the resulting ZIP as a raw downloadable workflow artifact with no additional ZIP archive around it.
 
 ## GLPI 12 compatibility
 
