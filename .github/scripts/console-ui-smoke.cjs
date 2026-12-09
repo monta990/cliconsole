@@ -27,6 +27,16 @@ assert.ok(
     'The configuration page must retain its Back to console navigation.'
 );
 assert.ok(
+    !configurationTemplate.includes('available GLPI console commands')
+        && !configurationTemplate.includes('help.glpi-project.org/glpi-12/glpi-command-line-interface-cli/available-commands')
+        && !configurationTemplate.includes("__('View CLI documentation', 'cliconsole')"),
+    'The redundant command documentation paragraph must not appear on the configuration page.'
+);
+assert.ok(
+    consoleTemplate.includes('https://help.glpi-project.org/glpi-12/glpi-command-line-interface-cli/available-commands'),
+    'The official command documentation link must remain available on the main console page.'
+);
+assert.ok(
     !configurationTemplate.includes("__('Cancel', 'cliconsole')")
         && !configurationTemplate.includes('ti ti-x me-1'),
     'The redundant Cancel action must not be rendered.'
