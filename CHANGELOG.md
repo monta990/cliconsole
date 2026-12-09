@@ -6,6 +6,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.7] - 2026-12-09
+
+### Fixed
+
+- Load the console JavaScript directly from the console route using GLPI's `Html::script()` helper, so the script is emitted after the terminal controls and receives the CSP nonce on GLPI versions where CSP is enabled.
+- Add an automated UI smoke test that exercises the Run and Clear button handlers, including the Start, Run, and Output request flow.
+- Exclude `config.png` and `user.png` from the installable ZIP while retaining the screenshots in the source repository and manifest metadata.
+
+---
+
 ## [1.0.6] - 2026-12-09
 
 ### Added
