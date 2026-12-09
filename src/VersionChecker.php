@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace GlpiPlugin\Cliconsole;
+namespace GlpiPlugin\\Cliconsole;
 
 use RuntimeException;
 
@@ -10,23 +10,39 @@ final class VersionChecker
 {
     private const REPOSITORY = 'https://github.com/monta990/cliconsole';
     private const RELEASE_API = 'https://api.github.com/repos/monta990/cliconsole/releases/latest';
-    private const CACHE_TTL = 21600;
+    // Refresh the remote version check once per hour. A failed request retries
+    // sooner instead of pinning an old cached release for the full cache TTL.
+    private const CACHE_TTL = 3600;
+    private const FAILURE_RETRY_TTL = 300;
 
     public static function getStatus(): array
     {
         $current = PLUGIN_CLICONSOLE_VERSION;
         $cacheFile = self::getCacheFile();
-
         $cached = self::readCache($cacheFile);
-        if ($cached !== null && (time() - ($cached['checked_at'] ?? 0)) < self::CACHE_TTL) {
+        $now = time();
+
+        if (
+            $cached !== null
+            && !empty($cached['success'])
+            && ($now - (int) ($cached['checked_at'] ?? 0)) < self::CACHE_TTL
+        ) {
             return self::buildStatus($current, $cached);
+        }
+
+        if (
+            $cached !== null
+            && empty($cached['success'])
+            && ($now - (int) ($cached['checked_at'] ?? 0)) < self::FAILURE_RETRY_TTL
+        ) {
+            return self::unavailableStatus($current);
         }
 
         $remote = self::fetchLatestRelease();
 
         if ($remote !== null) {
             $cache = [
-                'checked_at' => time(),
+                'checked_at' => $now,
                 'version' => $remote['version'],
                 'url' => $remote['url'],
                 'success' => true,
@@ -35,13 +51,24 @@ final class VersionChecker
             return self::buildStatus($current, $cache);
         }
 
-        // Stale-cache fallback: do not make the configuration page fail just
-        // because GitHub is temporarily unavailable.
-        if ($cached !== null && !empty($cached['version'])) {
-            $cached['stale'] = true;
-            return self::buildStatus($current, $cached);
-        }
+        // Record a short failure backoff so transient GitHub errors do not
+        // trigger a request on every page load. Never misrepresent a stale
+        // version as the current latest release.
+        self::writeCache($cacheFile, [
+            'checked_at' => $now,
+            'success' => false,
+        ]);
 
+        return self::unavailableStatus($current);
+    }
+
+    public static function getRepositoryUrl(): string
+    {
+        return self::REPOSITORY;
+    }
+
+    private static function unavailableStatus(string $current): array
+    {
         return [
             'state' => 'unavailable',
             'current' => $current,
@@ -50,21 +77,11 @@ final class VersionChecker
         ];
     }
 
-    public static function getRepositoryUrl(): string
-    {
-        return self::REPOSITORY;
-    }
-
     private static function buildStatus(string $current, array $data): array
     {
         $latest = self::normalizeVersion((string) ($data['version'] ?? ''));
         if ($latest === null) {
-            return [
-                'state' => 'unavailable',
-                'current' => $current,
-                'latest' => null,
-                'url' => self::REPOSITORY . '/releases',
-            ];
+            return self::unavailableStatus($current);
         }
 
         $url = self::safeReleaseUrl((string) ($data['url'] ?? ''));
@@ -79,7 +96,6 @@ final class VersionChecker
             'current' => $current,
             'latest' => $latest,
             'url' => $url,
-            'stale' => !empty($data['stale']),
         ];
     }
 
@@ -89,10 +105,6 @@ final class VersionChecker
             return null;
         }
 
-        // Prefer the protocol-name options added with libcurl 7.85.0. Older
-        // PHP/cURL builds do not expose them, so use the equivalent bitmask
-        // options only on those older builds. If neither safe form is available,
-        // fail closed and leave the optional release check unavailable.
         $protocolOptions = self::getProtocolOptions();
         if ($protocolOptions === null) {
             return null;
@@ -130,8 +142,6 @@ final class VersionChecker
             $options[$option] = $value;
         }
 
-        // Do not make a network request if any security or transport option was
-        // rejected by the installed PHP/libcurl combination.
         if (!curl_setopt_array($curl, $options)) {
             curl_close($curl);
             return null;
@@ -147,11 +157,15 @@ final class VersionChecker
 
         try {
             $data = json_decode($body, true, 8, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
+        } catch (\\JsonException) {
             return null;
         }
 
-        if (!is_array($data) || !empty($data['draft']) || !empty($data['prerelease'])) {
+        if (
+            !is_array($data)
+            || !empty($data['draft'])
+            || !empty($data['prerelease'])
+        ) {
             return null;
         }
 
@@ -201,7 +215,7 @@ final class VersionChecker
         $version = trim($version);
         $version = ltrim($version, 'vV');
 
-        return preg_match('/\A\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\z/', $version)
+        return preg_match('/\\A\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?\\z/', $version)
             ? $version
             : null;
     }
@@ -247,10 +261,28 @@ final class VersionChecker
 
     private static function writeCache(string $file, array $data): void
     {
-        @file_put_contents(
-            $file,
-            json_encode($data, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT),
-            LOCK_EX
-        );
+        $json = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+        if ($json === false) {
+            return;
+        }
+
+        $handle = @fopen($file, 'c');
+        if (!is_resource($handle)) {
+            return;
+        }
+
+        try {
+            if (!flock($handle, LOCK_EX)) {
+                return;
+            }
+
+            ftruncate($handle, 0);
+            rewind($handle);
+            fwrite($handle, $json);
+            fflush($handle);
+            flock($handle, LOCK_UN);
+        } finally {
+            fclose($handle);
+        }
     }
 }
