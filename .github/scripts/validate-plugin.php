@@ -81,7 +81,6 @@ if (!str_contains($setup, "function_exists('proc_open')")) {
     $fail('The activation prerequisite for proc_open() is missing.');
 }
 
-
 if (preg_match("~'csp_compliant'\\s*=>\\s*true~", $setup) !== 1) {
     $fail('The plugin must explicitly declare csp_compliant => true after CSP validation.');
 }
@@ -116,7 +115,6 @@ foreach ($twigFiles as $twigFile) {
         $fail('Dynamic trusted script evaluation is forbidden in templates/' . $templateName . '.');
     }
 }
-
 
 $sourceRoot = $root . '/src';
 $iterator = new RecursiveIteratorIterator(
