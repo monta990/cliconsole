@@ -11,9 +11,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Restore the contextual link to GLPI 12's official available CLI commands documentation on both the configuration and main console pages, with English and Spanish (Mexico) translations.
-
 - Load console behavior from the external `js/console.js` asset registered through GLPI's `add_javascript` hook.
-- Add CSP regression checks for nonce attribute boundaries, inline event handlers, `javascript:` URLs, and `$.globalEval()`.
+- Add CSP regression checks for nonce attribute boundaries, inline event handlers, and `javascript:` URLs; scan external JavaScript assets separately for `$.globalEval()`.
 - Add a release workflow that attaches the versioned installation ZIP and its portable SHA-256 checksum to GitHub Releases.
 - Add experimental, non-blocking PHP 8.7 nightly coverage alongside the required PHP 8.3–8.6 test matrix.
 
