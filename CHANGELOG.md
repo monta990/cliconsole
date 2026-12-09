@@ -10,7 +10,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Restore the contextual link to GLPI's official available CLI commands documentation on the configuration page, with English and Spanish (Mexico) translations.
+- Restore the contextual link to GLPI 12's official available CLI commands documentation on both the configuration and main console pages, with English and Spanish (Mexico) translations.
 
 - Load console behavior from the external `js/console.js` asset registered through GLPI's `add_javascript` hook.
 - Add CSP regression checks for nonce attribute boundaries, inline event handlers, `javascript:` URLs, and `$.globalEval()`.
