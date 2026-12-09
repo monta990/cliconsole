@@ -11,9 +11,11 @@
 ## Changes
 
 - Preserve GLPI 12.0.0 as the minimum supported version.
+- Restore the official GLPI 12 available CLI commands documentation link in the execution settings card, with translatable English and Spanish (Mexico) labels.
 - Remove inline JavaScript and the Twig `csp_nonce()` dependency from the console page.
 - Load `js/console.js` through GLPI's `add_javascript` hook.
 - Add regression checks for CSP nonce attribute boundaries, inline handlers, `javascript:` URLs, and `$.globalEval()`.
+- Add CI assertions that the configuration page retains the official CLI documentation URL and both localized message entries.
 - Build and validate the final installation ZIP, including its required runtime entries and SHA-256 checksum.
 - Upload the installable ZIP and checksum as separate raw GitHub Actions artifacts using `actions/upload-artifact@v7.0.2` with `archive: false`; this avoids a nested ZIP container and uses Node.js 24.
 - Add a published-release workflow that attaches the versioned ZIP and portable SHA-256 sidecar to the GitHub Release.
