@@ -32,31 +32,31 @@ jobs:
         shell: bash
         run: |
           php .github/scripts/validate-plugin.php
-          mkdir -p "\${RUNNER_TEMP}/release"
-          php tools/build-zip.php "\${RUNNER_TEMP}/release"
+          mkdir -p "${RUNNER_TEMP}/release"
+          php tools/build-zip.php "${RUNNER_TEMP}/release"
           version="$(php -r "require 'setup.php'; echo PLUGIN_CLICONSOLE_VERSION;")"
-          tag="\${GITHUB_REF_NAME}"
-          if [[ -z "\${version}" || "\${tag}" != "\${version}" ]]; then
+          tag="${GITHUB_REF_NAME}"
+          if [[ -z "${version}" || "${tag}" != "${version}" ]]; then
             echo "Release tag must exactly match the plugin version without a leading v."
             exit 1
           fi
-          echo "version=\${version}" >> "\${GITHUB_OUTPUT}"
-          echo "directory=\${RUNNER_TEMP}/release" >> "\${GITHUB_OUTPUT}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "directory=${RUNNER_TEMP}/release" >> "${GITHUB_OUTPUT}"
 
       - name: Generate portable SHA-256 checksum
         working-directory: ${{ steps.package.outputs.directory }}
         shell: bash
         run: |
           zip="cliconsole-${{ steps.package.outputs.version }}.zip"
-          sha256sum "\${zip}" > "\${zip}.sha256"
-          sha256sum --check "\${zip}.sha256"
+          sha256sum "${zip}" > "${zip}.sha256"
+          sha256sum --check "${zip}.sha256"
 
       - name: Upload ZIP and SHA-256 to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release upload "\${GITHUB_REF_NAME}" \
+          gh release upload "${GITHUB_REF_NAME}" \
             "${{ steps.package.outputs.directory }}/cliconsole-${{ steps.package.outputs.version }}.zip" \
             "${{ steps.package.outputs.directory }}/cliconsole-${{ steps.package.outputs.version }}.zip.sha256" \
             --clobber
