@@ -24,9 +24,9 @@ $requiredFiles = [
     'src/Controller/ConsoleController.php',
     'templates/configuration.html.twig',
     'templates/console.html.twig',
-    'js/console.js',
+    'public/js/console.js',
     '.github/scripts/console-ui-smoke.cjs',
-    'css/cliconsole.css',
+    'public/css/cliconsole.css',
     'locales/cliconsole.po',
     'locales/es_MX.po',
     'locales/es_MX.mo',
@@ -94,18 +94,17 @@ if (preg_match("~'csp_compliant'\\s*=>\\s*true~", $setup) !== 1) {
     $fail('The plugin must explicitly declare csp_compliant => true after CSP validation.');
 }
 
+if (!str_contains($setup, 'Hooks::ADD_CSS') || !str_contains($setup, "'css/cliconsole.css'")) {
+    $fail('The plugin stylesheet must be registered through GLPI Hooks::ADD_CSS.');
+}
+if (!str_contains($setup, 'Hooks::ADD_JAVASCRIPT') || !str_contains($setup, "'js/console.js'")) {
+    $fail('The console client must be registered through GLPI Hooks::ADD_JAVASCRIPT for CSP-aware loading.');
+}
 $consoleController = (string) file_get_contents($root . '/src/Controller/ConsoleController.php');
-if (!str_contains($consoleController, "\\Html::script('/plugins/cliconsole/js/console.js', [], false)")) {
-    $fail('The console route must emit its JavaScript through GLPI Html::script() so CSP-enabled versions receive a nonce.');
-}
 $consoleTemplate = (string) file_get_contents($root . '/templates/console.html.twig');
-if (!str_contains($consoleTemplate, '{{ console_script|raw }}')) {
-    $fail('The console template must render the route-scoped, GLPI-generated console script tag.');
+if (str_contains($consoleController, 'Html::script(') || str_contains($consoleTemplate, 'console_script')) {
+    $fail('The console script must be registered with the GLPI JavaScript hook, not emitted manually from the controller.');
 }
-if (str_contains($setup, 'add_javascript')) {
-    $fail('The console client must be loaded only on its own route, not globally through add_javascript.');
-}
-
 $zipBuilder = (string) file_get_contents($root . '/tools/build-zip.php');
 $releaseFilesStart = strpos($zipBuilder, '$releaseFiles = [');
 $releaseDirectoriesStart = strpos($zipBuilder, '$releaseDirectories = [');
@@ -221,7 +220,7 @@ foreach ($globalEvalFixtures as [$fixtureName, $fixture, $expected]) {
     }
 }
 
-$javascriptRoot = $root . '/js';
+$javascriptRoot = $root . '/public/js';
 $javascriptFiles = [];
 $javascriptIterator = new RecursiveIteratorIterator(
     new RecursiveDirectoryIterator($javascriptRoot, FilesystemIterator::SKIP_DOTS)
@@ -233,7 +232,7 @@ foreach ($javascriptIterator as $javascriptFile) {
 }
 
 if ($javascriptFiles === []) {
-    $fail('No JavaScript assets were found to validate.');
+    $fail('No JavaScript assets were found under public/js to validate.');
 }
 
 foreach ($javascriptFiles as $javascriptFile) {
