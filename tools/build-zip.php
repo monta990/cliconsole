@@ -85,6 +85,7 @@ $releaseFiles = [
 ];
 $releaseDirectories = [
     'css',
+    'js',
     'locales',
     'src',
     'templates',
@@ -176,6 +177,7 @@ $requiredEntries = [
     'cliconsole/src/CliConsole.php',
     'cliconsole/src/TerminalWorker.php',
     'cliconsole/templates/console.html.twig',
+    'cliconsole/js/console.js',
     'cliconsole/locales/es_MX.mo',
 ];
 foreach ($requiredEntries as $requiredEntry) {

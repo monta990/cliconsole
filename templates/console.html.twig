@@ -5,7 +5,29 @@
 {% block content_title %}{% endblock content_title %}
 
 {% block content_body %}
-<div class="container-fluid cliconsole-page">
+ <div class="container-fluid cliconsole-page"
+     data-start-url="{{ start_url }}"
+     data-run-url="{{ run_url }}"
+     data-input-url="{{ input_url }}"
+     data-output-url="{{ output_url }}"
+     data-control-url="{{ control_url }}"
+     data-csrf-token="{{ csrf_token() }}"
+     data-message-ready="{{ __('Ready', 'cliconsole') }}"
+     data-message-running="{{ __('Running', 'cliconsole') }}"
+     data-message-completed="{{ __('Completed', 'cliconsole') }}"
+     data-message-error="{{ __('Error', 'cliconsole') }}"
+     data-message-stopped="{{ __('Stopped', 'cliconsole') }}"
+     data-message-starting="{{ __('Starting process...', 'cliconsole') }}"
+     data-message-start-failed="{{ __('The command could not be started.', 'cliconsole') }}"
+     data-message-input-sent="{{ __('Input sent to the running command.', 'cliconsole') }}"
+     data-message-process-success="{{ __('Process finished successfully.', 'cliconsole') }}"
+     data-message-process-finished="{{ __('Process finished.', 'cliconsole') }}"
+     data-message-process-stopped="{{ __('Process stopped.', 'cliconsole') }}"
+     data-message-process-error="{{ __('Process finished with errors.', 'cliconsole') }}"
+     data-message-running-waiting="{{ __('Running... waiting for output or input.', 'cliconsole') }}"
+     data-message-connection-interrupted="{{ __('The terminal connection was interrupted.', 'cliconsole') }}"
+     data-message-stopping="{{ __('Stopping process...', 'cliconsole') }}"
+     data-message-ready-prompt="{{ __('Ready. Enter a GLPI console command.', 'cliconsole') }}">
     <div class="card cliconsole-shell">
         <div class="card-body p-4">
 
@@ -141,221 +163,6 @@
     </div>
 </div>
 
-<script nonce="{{ csp_nonce() }}">
-(() => {
-    const input = document.getElementById('cliconsole-command');
-    const runButton = document.getElementById('cliconsole-action');
-    const stopButton = document.getElementById('cliconsole-stop');
-    const clearButton = document.getElementById('cliconsole-clear');
-    const output = document.getElementById('cliconsole-output');
-    const status = document.getElementById('cliconsole-status');
-    const badge = document.getElementById('cliconsole-status-badge');
-    const prefix = document.getElementById('cliconsole-input-prefix');
 
-    const startUrl = {{ start_url|json_encode|raw }};
-    const runUrl = {{ run_url|json_encode|raw }};
-    const inputUrl = {{ input_url|json_encode|raw }};
-    const outputUrl = {{ output_url|json_encode|raw }};
-    const controlUrl = {{ control_url|json_encode|raw }};
-    const csrf = {{ csrf_token()|json_encode|raw }};
-
-    let session = null;
-    let running = false;
-    let stdoutOffset = 0;
-    let stderrOffset = 0;
-    let timer = null;
-
-    const messages = {
-        ready: '{{ __('Ready', 'cliconsole')|e('js') }}',
-        running: '{{ __('Running', 'cliconsole')|e('js') }}',
-        completed: '{{ __('Completed', 'cliconsole')|e('js') }}',
-        error: '{{ __('Error', 'cliconsole')|e('js') }}',
-        stopped: '{{ __('Stopped', 'cliconsole')|e('js') }}'
-    };
-
-    function append(text, cls = '') {
-        const span = document.createElement('span');
-        span.textContent = text;
-        if (cls) span.className = cls;
-        output.appendChild(span);
-        output.scrollTop = output.scrollHeight;
-    }
-
-    function setBadge(state) {
-        const map = {
-            ready: [messages.ready, 'bg-secondary-lt'],
-            running: [messages.running, 'bg-blue-lt'],
-            completed: [messages.completed, 'bg-green-lt'],
-            error: [messages.error, 'bg-red-lt'],
-            stopped: [messages.stopped, 'bg-yellow-lt']
-        };
-        const item = map[state] || map.ready;
-        badge.className = 'badge px-2 py-2 ' + item[1];
-        badge.textContent = item[0];
-    }
-
-    async function post(url, fields) {
-        const body = new URLSearchParams(fields);
-        body.set('_glpi_csrf_token', csrf);
-
-        const response = await fetch(url, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                'Accept': 'application/json'
-            },
-            body
-        });
-
-        const text = await response.text();
-        let data;
-        try { data = JSON.parse(text); } catch {
-            throw new Error(text || ('HTTP ' + response.status));
-        }
-
-        if (!response.ok || data.success === false) {
-            throw new Error(data.message || text || ('HTTP ' + response.status));
-        }
-
-        return data;
-    }
-
-    function setRunning(value) {
-        running = value;
-        runButton.classList.toggle('d-none', value);
-        stopButton.classList.toggle('d-none', !value);
-        clearButton.disabled = value;
-        input.disabled = false;
-        prefix.textContent = value ? '>' : '$';
-    }
-
-    async function startCommand() {
-        const command = input.value.trim();
-        if (!command || running) return;
-
-        try {
-            const started = await post(startUrl, {command});
-            session = started.session;
-            stdoutOffset = 0;
-            stderrOffset = 0;
-
-            output.textContent = '';
-            append('$ ' + command + '\n\n', 'cliconsole-command');
-            input.value = '';
-
-            setRunning(true);
-            setBadge('running');
-            status.textContent = '{{ __('Starting process...', 'cliconsole')|e('js') }}';
-
-            await post(runUrl, {session, command});
-            poll();
-        } catch (error) {
-            append('\nERROR: ' + error.message + '\n', 'cliconsole-error');
-            setBadge('error');
-            status.textContent = '{{ __('The command could not be started.', 'cliconsole')|e('js') }}';
-            session = null;
-            setRunning(false);
-        }
-    }
-
-    async function sendInput() {
-        if (!session || !running || input.value === '') return;
-
-        const value = input.value;
-        try {
-            await post(inputUrl, {session, input: value});
-            append('> ' + value + '\n', 'cliconsole-input');
-            input.value = '';
-            status.textContent = '{{ __('Input sent to the running command.', 'cliconsole')|e('js') }}';
-            input.focus();
-        } catch (error) {
-            append('\nERROR: ' + error.message + '\n', 'cliconsole-error');
-        }
-    }
-
-    async function poll() {
-        if (!session) return;
-
-        try {
-            const data = await post(outputUrl, {
-                session,
-                stdout_offset: String(stdoutOffset),
-                stderr_offset: String(stderrOffset)
-            });
-
-            if (data.stdout) append(data.stdout);
-            if (data.stderr) append(data.stderr, 'cliconsole-error');
-
-            stdoutOffset = data.stdout_offset ?? stdoutOffset;
-            stderrOffset = data.stderr_offset ?? stderrOffset;
-
-            const state = data.status?.state || 'running';
-            if (state === 'finished') {
-                append('\n{{ __('Process finished successfully.', 'cliconsole')|e('js') }}\n');
-                setBadge('completed');
-                status.textContent = '{{ __('Process finished.', 'cliconsole')|e('js') }}';
-                setRunning(false);
-                session = null;
-                return;
-            }
-
-            if (state === 'terminated') {
-                append('\n{{ __('Process stopped.', 'cliconsole')|e('js') }}\n');
-                setBadge('stopped');
-                status.textContent = '{{ __('Process stopped.', 'cliconsole')|e('js') }}';
-                setRunning(false);
-                session = null;
-                return;
-            }
-
-            if (state === 'error') {
-                append('\n{{ __('Process finished with errors.', 'cliconsole')|e('js') }}\n', 'cliconsole-error');
-                setBadge('error');
-                status.textContent = '{{ __('Process finished with errors.', 'cliconsole')|e('js') }}';
-                setRunning(false);
-                session = null;
-                return;
-            }
-
-            status.textContent = '{{ __('Running... waiting for output or input.', 'cliconsole')|e('js') }}';
-            timer = window.setTimeout(poll, 300);
-        } catch (error) {
-            append('\nERROR: ' + error.message + '\n', 'cliconsole-error');
-            setBadge('error');
-            status.textContent = '{{ __('The terminal connection was interrupted.', 'cliconsole')|e('js') }}';
-            setRunning(false);
-            session = null;
-        }
-    }
-
-    async function stopCommand() {
-        if (!session) return;
-        try {
-            await post(controlUrl, {session, action: 'terminate'});
-            status.textContent = '{{ __('Stopping process...', 'cliconsole')|e('js') }}';
-        } catch (error) {
-            append('\nERROR: ' + error.message + '\n', 'cliconsole-error');
-        }
-    }
-
-    runButton.addEventListener('click', startCommand);
-    stopButton.addEventListener('click', stopCommand);
-    input.addEventListener('keydown', event => {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            running ? sendInput() : startCommand();
-        }
-    });
-    clearButton.addEventListener('click', () => {
-        if (running) return;
-        if (timer) window.clearTimeout(timer);
-        output.innerHTML = '<span class="cliconsole-prompt">$</span> ';
-        setBadge('ready');
-        status.textContent = '{{ __('Ready. Enter a GLPI console command.', 'cliconsole')|e('js') }}';
-        input.focus();
-    });
-})();
-</script>
 
 {% endblock content_body %}
