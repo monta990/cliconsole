@@ -14,11 +14,11 @@
 - Restore the exact GLPI 12 available CLI commands documentation link on both the configuration and main console pages, with translatable English and Spanish (Mexico) labels.
 - Remove inline JavaScript and the Twig `csp_nonce()` dependency from the console page.
 - Load `js/console.js` through GLPI's `add_javascript` hook.
-- Add regression checks for CSP nonce attribute boundaries, inline handlers, `javascript:` URLs, and `$.globalEval()`.
+- Add regression checks for CSP nonce attribute boundaries, inline handlers, `javascript:` URLs, and `$.globalEval()` in every external JavaScript asset under `js/`, separately from template checks.
 - Add CI assertions that both pages retain the exact GLPI 12 documentation URL and both localized message entries.
 - Build and validate the final installation ZIP, including its required runtime entries and SHA-256 checksum.
 - Upload the installable ZIP and checksum as separate raw GitHub Actions artifacts using `actions/upload-artifact@v7.0.2` with `archive: false`; this avoids a nested ZIP container and uses Node.js 24.
-- Add a published-release workflow that attaches the versioned ZIP and portable SHA-256 sidecar to the GitHub Release.
+- Add a published-release workflow that requires an exact unprefixed version tag (for example, `1.0.6`) and attaches the versioned ZIP and portable SHA-256 sidecar to the matching GitHub Release.
 - Keep PHP 8.3–8.6 as required CI versions and PHP 8.7 nightly as experimental/non-blocking.
 
 ## Architecture and security context
@@ -31,7 +31,7 @@ The console page passes endpoints, CSRF token, and translated UI strings through
 
 ## Package generation
 
-- Run `php tools/build-zip.php` from the repository root (PHP 8.3+ with ext-zip).
+- Run `php tools/build-zip.php` from the repository root (PHP 8.3+ with ext-zip). The explicit ZIP-path example in the README quotes the path and tells users to replace its version placeholder.
 - Default output: `dist/cliconsole-1.0.6.zip`.
 - An output directory or an explicit ZIP path can be supplied as the first argument.
 - The ZIP contains the installable `cliconsole/` directory (including `js/`) and excludes CI tooling, GitHub workflows, the builder, and HANDOFF.md.
@@ -43,6 +43,7 @@ The console page passes endpoints, CSRF token, and translated UI strings through
 
 1. **Passed:** PHP 8.3, 8.4, 8.5, 8.6 and experimental PHP 8.7 nightly CI matrix.
 2. **Passed:** security invariants, PSR-12 quality, Twig CSP validation, plugin structure and package generation.
+3. CodeRabbit follow-up corrections: scan all external JavaScript files for `$.globalEval()`, require the exact unprefixed release tag to match the manifest URL, and quote the README's explicit ZIP path example.
 3. **Passed:** generated `cliconsole-1.0.6.zip` with 24 entries (130,189 bytes); ZIP integrity and SHA-256 verification succeeded.
 4. **Passed:** downloaded the raw ZIP artifact and verified that it is the installable plugin itself, not an artifact ZIP containing another ZIP.
 5. On a GLPI 12 installation, verify console rendering and script loading on GLPI 12.0.0 and CSP enforcement on GLPI 12.0.4 or later.
