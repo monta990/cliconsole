@@ -6,7 +6,7 @@
 - Base version: 1.0.5
 - Branch: `fix/csp-twig-release-artifacts`
 - Purpose: GLPI CSP compatibility, reproducible installation packaging, Node.js 24 artifact upload, and PHP 8.7 experimental CI coverage.
-- Status: implementation and automated checks are being validated for the 1.0.6 release.
+- Status: automated CI, Run/Clear UI smoke coverage, security, CSP, quality, package and SHA-256 checks passed for the 1.0.6 revision. Live GLPI installation verification remains pending.
 
 ## Changes
 
@@ -43,11 +43,12 @@ The console page passes endpoints, CSRF token, and translated UI strings through
 
 ## Validation
 
-1. Verify that `Html::script('/plugins/cliconsole/js/console.js', [], false)` is rendered after the terminal markup.
-2. Run the console UI smoke test: assert that Run sends Start, Run, and Output requests, then assert that Clear resets output and status.
-3. Run PHP 8.3–8.6 required CI and PHP 8.7 experimental CI, plus CSP, security, quality and package workflows.
-4. Verify the 1.0.6 ZIP contains neither `cliconsole/config.png` nor `cliconsole/user.png`, and that its checksum validates.
-5. Verify the console behavior on GLPI 12.0.0 and GLPI 12.0.4 or later.
+1. **Passed:** PHP 8.3, 8.4, 8.5, 8.6 and experimental PHP 8.7 nightly CI matrix.
+2. **Passed:** JavaScript syntax and console UI smoke test, including Run requests (Start, Run, Output) and Clear behavior.
+3. **Passed:** security invariants, PSR-12 quality, Twig CSP validation, plugin structure and package generation.
+4. **Passed:** generated `cliconsole-1.0.6.zip` (65,700 bytes, 22 entries); ZIP integrity and SHA-256 verified.
+5. **Passed:** confirmed the final installation ZIP excludes `cliconsole/user.png` and `cliconsole/config.png`.
+6. Live verification on a GLPI 12 instance is still required to validate the rendered script and interactive requests in the actual deployment.
 
 ## Deployment notes
 
