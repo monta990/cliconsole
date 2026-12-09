@@ -75,7 +75,7 @@ jobs:
           done
 
       - name: Validate JavaScript syntax
-        run: node --check js/console.js
+        run: node --check public/js/console.js
 
       - name: Test console Run and Clear controls
         run: node .github/scripts/console-ui-smoke.cjs
