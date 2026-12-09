@@ -110,6 +110,19 @@ $consoleTemplate = (string) file_get_contents($root . '/templates/console.html.t
 if (str_contains($consoleController, 'Html::script(') || str_contains($consoleTemplate, 'console_script')) {
     $fail('The console script must be registered with the GLPI JavaScript hook, not emitted manually from the controller.');
 }
+
+$consoleJavascript = (string) file_get_contents($root . '/public/js/console.js');
+if (
+    str_contains($consoleTemplate, 'csrf_token()')
+    || str_contains($consoleTemplate, '_glpi_csrf_token')
+    || str_contains($consoleJavascript, '_glpi_csrf_token')
+    || str_contains($consoleJavascript, 'X-Glpi-Csrf-Token')
+) {
+    $fail('GLPI 12 POST requests must use browser Fetch Metadata CSRF protection without legacy per-request tokens.');
+}
+if (!str_contains($consoleTemplate, 'role="log"') || !str_contains($consoleTemplate, 'cliconsole-window-bar')) {
+    $fail('The console page must expose an accessible terminal transcript and terminal window header.');
+}
 $zipBuilder = (string) file_get_contents($root . '/tools/build-zip.php');
 $releaseFilesStart = strpos($zipBuilder, '$releaseFiles = [');
 $releaseDirectoriesStart = strpos($zipBuilder, '$releaseDirectories = [');
