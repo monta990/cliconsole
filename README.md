@@ -27,7 +27,7 @@ It is intended for shared hosting and managed servers where a GLPI administrator
 - Modern GLPI Controllers under `src/Controller/`.
 - Twig-based UI.
 - Real-time streamed command output in the browser.
-- Configurable absolute PHP CLI executable path (for example `/usr/bin/php85`).
+- Configurable absolute PHP CLI executable path (for example `/usr/bin/php86`).
 - Execution permanently bound to the current GLPI installation's real `bin/console`.
 - `realpath()` validation rejects a `bin/console` that resolves outside `GLPI_ROOT/bin`.
 - `proc_open()` receives an argument array with `bypass_shell`, so user input is not interpreted by a shell.
