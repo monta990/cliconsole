@@ -6,7 +6,7 @@
 - Base version: 1.0.5
 - Branch: `fix/csp-twig-release-artifacts`
 - Purpose: GLPI CSP compatibility, reproducible installation packaging, Node.js 24 artifact upload, and PHP 8.7 experimental CI coverage.
-- Status: implementation, package generation, and all automated GitHub Actions checks passed for the 1.0.6 PR revision. Live GLPI integration testing and publication remain pending.
+- Status: the original 1.0.6 implementation and package passed CI. CodeRabbit follow-up corrections are committed; their latest CI validation and regenerated package are pending.
 
 ## Changes
 
@@ -41,11 +41,10 @@ The console page passes endpoints, CSRF token, and translated UI strings through
 
 ## Validation
 
-1. **Passed:** PHP 8.3, 8.4, 8.5, 8.6 and experimental PHP 8.7 nightly CI matrix.
-2. **Passed:** security invariants, PSR-12 quality, Twig CSP validation, plugin structure and package generation.
-3. CodeRabbit follow-up corrections: scan all external JavaScript files for `$.globalEval()`, require the exact unprefixed release tag to match the manifest URL, and quote the README's explicit ZIP path example.
-3. **Passed:** generated `cliconsole-1.0.6.zip` with 24 entries (130,189 bytes); ZIP integrity and SHA-256 verification succeeded.
-4. **Passed:** downloaded the raw ZIP artifact and verified that it is the installable plugin itself, not an artifact ZIP containing another ZIP.
+1. **Previously passed:** PHP 8.3, 8.4, 8.5, 8.6 and experimental PHP 8.7 nightly CI matrix.
+2. **Previously passed:** security invariants, PSR-12 quality, Twig CSP validation, plugin structure and package generation.
+3. **CodeRabbit follow-up:** inspect every external JavaScript asset under `js/` for deprecated `$.globalEval()`, require the exact unprefixed release tag to match the manifest download URL, and quote the README's explicit ZIP path example.
+4. Re-run all relevant GitHub Actions after these follow-up corrections and verify the new 1.0.6 package and SHA-256 artifact.
 5. On a GLPI 12 installation, verify console rendering and script loading on GLPI 12.0.0 and CSP enforcement on GLPI 12.0.4 or later.
 
 ## Deployment notes
@@ -63,5 +62,4 @@ The command name must be the first token. Symfony global options placed before t
 ## Next steps
 
 - Complete live verification on the target GLPI 12 server.
-- Verify behavior on the target GLPI 12 server.
 - After validation, publish the matching 1.0.6 tag and release assets.
