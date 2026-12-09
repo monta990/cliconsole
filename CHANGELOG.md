@@ -6,7 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Versioning follows [Semantic Versioning](https://semver.org/).
 
-## [1.0.6] - 2026-12-08
+## [1.0.6] - 2026-12-09
 
 ### Added
 
