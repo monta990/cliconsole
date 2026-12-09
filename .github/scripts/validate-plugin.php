@@ -90,6 +90,29 @@ if (!str_contains($setup, "'add_javascript']['cliconsole'][] = 'js/console.js'")
     $fail('The console JavaScript must be registered through GLPI add_javascript so GLPI can apply its CSP nonce.');
 }
 
+$cliDocumentationUrl = 'https://help.glpi-project.org/glpi-12/glpi-command-line-interface-cli/available-commands';
+$configurationTemplate = (string) file_get_contents($root . '/templates/configuration.html.twig');
+if (!str_contains($configurationTemplate, 'href="' . $cliDocumentationUrl . '"')) {
+    $fail('The configuration page must link to GLPI official CLI command documentation.');
+}
+
+$documentationMessages = [
+    'You can consult the list of available GLPI console commands in the official documentation.',
+    'View CLI documentation',
+];
+foreach ($documentationMessages as $message) {
+    if (!str_contains($configurationTemplate, "__('" . $message . "', 'cliconsole')")) {
+        $fail('The configuration page must expose the translatable CLI documentation message: ' . $message);
+    }
+
+    foreach (['cliconsole.po', 'es_MX.po'] as $catalogFile) {
+        $catalog = (string) file_get_contents($root . '/locales/' . $catalogFile);
+        if (!str_contains($catalog, 'msgid "' . $message . '"')) {
+            $fail('The CLI documentation message is missing from locales/' . $catalogFile . ': ' . $message);
+        }
+    }
+}
+
 $nonceAttributePattern = <<<'REGEX'
 ~(?:^|\s)nonce\s*=\s*(?:"\s*\{\{\s*csp_nonce\(\)\s*\}\}\s*"|'\s*\{\{\s*csp_nonce\(\)\s*\}\}\s*')(?=\s|/|$)~i
 REGEX;
