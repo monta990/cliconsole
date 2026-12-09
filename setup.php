@@ -39,6 +39,7 @@ function plugin_version_cliconsole(): array
         'author' => 'Edwin Elias Alvarez',
         'homepage' => 'https://github.com/monta990/cliconsole',
         'license' => 'GPLv3+',
+        'csp_compliant' => true,
         'requirements' => [
             'glpi' => [
                 'min' => PLUGIN_CLICONSOLE_MIN_GLPI,
