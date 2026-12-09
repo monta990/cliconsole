@@ -18,8 +18,6 @@
 
 # CLI Console
 
-**Current release: 1.0.5**
-
 CLI Console is a GLPI plugin that provides an authenticated web terminal for `bin/console` commands.
 
 It is intended for shared hosting and managed servers where a GLPI administrator can use the web interface but cannot open an SSH or local shell session.
@@ -91,7 +89,7 @@ The repository includes a command-line package builder. Run it from the reposito
 php tools/build-zip.php
 ```
 
-By default, the installable archive is written to `dist/cliconsole-1.0.5.zip`. To choose another output directory:
+By default, the installable archive is written to `dist/cliconsole-<version>.zip`. To choose another output directory:
 
 ```bash
 php tools/build-zip.php /path/to/output-directory
@@ -100,10 +98,10 @@ php tools/build-zip.php /path/to/output-directory
 Or provide an explicit ZIP file path:
 
 ```bash
-php tools/build-zip.php /path/to/cliconsole-1.0.5.zip
+php tools/build-zip.php /path/to/cliconsole-<version>.zip
 ```
 
-The builder reads the version from `setup.php`, verifies that `plugin.xml` matches, creates a `cliconsole/` top-level folder, checks the resulting archive, and includes only runtime plugin files. It excludes GitHub workflows, CI scripts, the build tool itself, and `HANDOFF.md`. GitHub Actions runs this builder for pushes and pull requests and uploads the resulting ZIP as a downloadable workflow artifact.
+The builder reads the version from `setup.php`, verifies that `plugin.xml` matches, creates a `cliconsole/` top-level folder, checks the resulting archive, and includes only runtime plugin files. It excludes GitHub workflows, CI scripts, the build tool itself, and `HANDOFF.md`. GitHub Actions runs this builder for pushes and pull requests and uploads the resulting ZIP as a raw downloadable workflow artifact with no additional ZIP archive around it.
 
 ## GLPI 12 compatibility
 
