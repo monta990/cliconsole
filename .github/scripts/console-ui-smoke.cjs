@@ -9,9 +9,23 @@ const consoleTemplate = fs.readFileSync('templates/console.html.twig', 'utf8');
 const configurationTemplate = fs.readFileSync('templates/configuration.html.twig', 'utf8');
 const setupSource = fs.readFileSync('setup.php', 'utf8');
 
+const configurationSaveGroup = configurationTemplate.match(
+    /<div class="input-group input-group-lg cliconsole-input-group">([\\s\\S]*?)<\\/div>/
+)?.[1] ?? '';
 assert.ok(
-    configurationTemplate.includes('<i class="ti ti-x me-1" aria-hidden="true"></i>'),
-    'The configuration Cancel action must include an accessible icon.'
+    configurationSaveGroup.includes('class="btn btn-warning cliconsole-run-button"')
+        && configurationSaveGroup.includes('type="submit"')
+        && configurationSaveGroup.includes("__('Save', 'cliconsole')"),
+    'The Save action must sit beside the executable path and reuse the console Run button style.'
+);
+assert.ok(
+    configurationTemplate.includes("__('Back to console', 'cliconsole')"),
+    'The configuration page must retain its Back to console navigation.'
+);
+assert.ok(
+    !configurationTemplate.includes("__('Cancel', 'cliconsole')")
+        && !configurationTemplate.includes('ti ti-x me-1'),
+    'The redundant Cancel action must not be rendered.'
 );
 assert.ok(
     consoleTemplate.includes("<span class=\"cliconsole-window-context\">GLPI CLI {{ constant('PLUGIN_CLICONSOLE_VERSION') }}</span>"),
