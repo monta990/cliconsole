@@ -9,9 +9,13 @@ const consoleTemplate = fs.readFileSync('templates/console.html.twig', 'utf8');
 const configurationTemplate = fs.readFileSync('templates/configuration.html.twig', 'utf8');
 const setupSource = fs.readFileSync('setup.php', 'utf8');
 
-const configurationSaveGroup = configurationTemplate.match(
-    /<div class="input-group input-group-lg cliconsole-input-group">([\\s\\S]*?)<\\/div>/
-)?.[1] ?? '';
+const configurationSaveGroupStart = configurationTemplate.indexOf(
+    '<div class="input-group input-group-lg cliconsole-input-group">'
+);
+const configurationSaveGroupEnd = configurationTemplate.indexOf('</div>', configurationSaveGroupStart);
+const configurationSaveGroup = configurationSaveGroupStart >= 0 && configurationSaveGroupEnd > configurationSaveGroupStart
+    ? configurationTemplate.slice(configurationSaveGroupStart, configurationSaveGroupEnd)
+    : '';
 assert.ok(
     configurationSaveGroup.includes('class="btn btn-warning cliconsole-run-button"')
         && configurationSaveGroup.includes('type="submit"')
