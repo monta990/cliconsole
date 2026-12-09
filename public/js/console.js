@@ -2,6 +2,7 @@
  * CLI Console terminal UI.
  *
  * Registered through GLPI's add_javascript hook and served from the plugin public resources.
+ * GLPI 12 handles CSRF through browser Fetch Metadata; no request token is sent by this client.
  */
 (() => {
     'use strict';
@@ -39,7 +40,6 @@
         const inputUrl = root.dataset.inputUrl;
         const outputUrl = root.dataset.outputUrl;
         const controlUrl = root.dataset.controlUrl;
-        const csrf = root.dataset.csrfToken;
 
         const messages = {
             ready: root.dataset.messageReady,
@@ -62,11 +62,20 @@
 
         let session = null;
         let running = false;
+        let starting = false;
+        let transcriptStarted = false;
         let stdoutOffset = 0;
         let stderrOffset = 0;
         let timer = null;
+        const commandHistory = [];
+        let historyCursor = 0;
+        let historyDraft = '';
 
         function append(text, cls = '') {
+            if (text === '') {
+                return;
+            }
+
             const span = document.createElement('span');
             span.textContent = text;
             if (cls) {
@@ -76,23 +85,48 @@
             output.scrollTop = output.scrollHeight;
         }
 
+        function appendLine(text, cls = '') {
+            const current = output.textContent;
+            if (current !== '' && !current.endsWith('\n')) {
+                append('\n');
+            }
+            append(text + '\n', cls);
+        }
+
+        function appendCommand(command) {
+            if (!transcriptStarted) {
+                output.replaceChildren();
+                transcriptStarted = true;
+            }
+
+            const current = output.textContent;
+            if (current !== '' && !current.endsWith('\n')) {
+                append('\n');
+            }
+
+            append('glpi$ ', 'cliconsole-prompt');
+            append(command + '\n', 'cliconsole-command');
+        }
+
         function setBadge(state) {
             const map = {
-                ready: [messages.ready, 'bg-secondary-lt'],
-                running: [messages.running, 'bg-blue-lt'],
-                completed: [messages.completed, 'bg-green-lt'],
-                error: [messages.error, 'bg-red-lt'],
-                stopped: [messages.stopped, 'bg-yellow-lt']
+                ready: messages.ready,
+                running: messages.running,
+                completed: messages.completed,
+                error: messages.error,
+                stopped: messages.stopped
             };
-            const item = map[state] || map.ready;
-            badge.className = 'badge px-2 py-2 ' + item[1];
-            badge.textContent = item[0];
+            badge.className = 'badge cliconsole-status-badge cliconsole-status-' + state;
+            badge.textContent = map[state] || messages.ready;
+        }
+
+        function setStatus(state, message) {
+            status.className = 'small cliconsole-status cliconsole-status-' + state;
+            status.textContent = message;
         }
 
         async function post(url, fields) {
             const body = new URLSearchParams(fields);
-            body.set('_glpi_csrf_token', csrf);
-
             const response = await fetch(url, {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -121,40 +155,53 @@
         function setRunning(value) {
             running = value;
             runButton.classList.toggle('d-none', value);
+            runButton.disabled = value || starting;
             stopButton.classList.toggle('d-none', !value);
             clearButton.disabled = value;
-            input.disabled = false;
             prefix.textContent = value ? '>' : '$';
         }
 
         async function startCommand() {
             const command = input.value.trim();
-            if (!command || running) {
+            if (!command || running || starting) {
                 return;
             }
 
+            starting = true;
+            runButton.disabled = true;
+            setBadge('running');
+            setStatus('running', messages.starting);
+
             try {
                 const started = await post(startUrl, {command});
+                if (typeof started.session !== 'string' || !/^[a-f0-9]{64}$/.test(started.session)) {
+                    throw new Error(messages.startFailed);
+                }
+
                 session = started.session;
                 stdoutOffset = 0;
                 stderrOffset = 0;
 
-                output.textContent = '';
-                append('$ ' + command + '\n\n', 'cliconsole-command');
+                appendCommand(command);
+                commandHistory.push(command);
+                historyCursor = commandHistory.length;
+                historyDraft = '';
                 input.value = '';
 
                 setRunning(true);
-                setBadge('running');
-                status.textContent = messages.starting;
+                setStatus('running', messages.starting);
 
                 await post(runUrl, {session, command});
-                poll();
+                await poll();
             } catch (error) {
-                append('\nERROR: ' + error.message + '\n', 'cliconsole-error');
+                appendLine('ERROR: ' + error.message, 'cliconsole-error');
                 setBadge('error');
-                status.textContent = messages.startFailed;
+                setStatus('error', messages.startFailed);
                 session = null;
                 setRunning(false);
+            } finally {
+                starting = false;
+                runButton.disabled = running;
             }
         }
 
@@ -166,12 +213,13 @@
             const value = input.value;
             try {
                 await post(inputUrl, {session, input: value});
-                append('> ' + value + '\n', 'cliconsole-input');
+                appendLine('> ' + value, 'cliconsole-input');
                 input.value = '';
-                status.textContent = messages.inputSent;
+                setStatus('running', messages.inputSent);
                 input.focus();
             } catch (error) {
-                append('\nERROR: ' + error.message + '\n', 'cliconsole-error');
+                appendLine('ERROR: ' + error.message, 'cliconsole-error');
+                setStatus('error', messages.connectionInterrupted);
             }
         }
 
@@ -199,83 +247,123 @@
 
                 const state = data.status?.state || 'running';
                 if (state === 'finished') {
-                    append('\n' + messages.processSuccess + '\n');
-                    setBadge('completed');
-                    status.textContent = messages.processFinished;
+                    const successful = Number(data.status?.exit_code ?? 0) === 0;
+                    appendLine(
+                        successful ? messages.processSuccess : messages.processError,
+                        successful ? 'cliconsole-process-success' : 'cliconsole-error'
+                    );
+                    setBadge(successful ? 'completed' : 'error');
+                    setStatus(successful ? 'completed' : 'error', successful ? messages.processFinished : messages.processError);
                     setRunning(false);
                     session = null;
+                    timer = null;
                     return;
                 }
 
                 if (state === 'terminated') {
-                    append('\n' + messages.processStopped + '\n');
+                    appendLine(messages.processStopped, 'cliconsole-process-stopped');
                     setBadge('stopped');
-                    status.textContent = messages.processStopped;
+                    setStatus('stopped', messages.processStopped);
                     setRunning(false);
                     session = null;
+                    timer = null;
                     return;
                 }
 
                 if (state === 'error') {
-                    append('\n' + messages.processError + '\n', 'cliconsole-error');
+                    appendLine(messages.processError, 'cliconsole-error');
                     setBadge('error');
-                    status.textContent = messages.processError;
+                    setStatus('error', messages.processError);
                     setRunning(false);
                     session = null;
+                    timer = null;
                     return;
                 }
 
-                status.textContent = messages.runningWaiting;
-                timer = window.setTimeout(poll, 300);
+                setStatus('running', messages.runningWaiting);
+                timer = window.setTimeout(() => {
+                    void poll();
+                }, 300);
             } catch (error) {
-                append('\nERROR: ' + error.message + '\n', 'cliconsole-error');
+                appendLine('ERROR: ' + error.message, 'cliconsole-error');
                 setBadge('error');
-                status.textContent = messages.connectionInterrupted;
+                setStatus('error', messages.connectionInterrupted);
                 setRunning(false);
                 session = null;
+                timer = null;
             }
         }
 
         async function stopCommand() {
-            if (!session) {
+            if (!session || !running) {
                 return;
             }
 
             try {
                 await post(controlUrl, {session, action: 'terminate'});
-                status.textContent = messages.stopping;
+                setStatus('running', messages.stopping);
             } catch (error) {
-                append('\nERROR: ' + error.message + '\n', 'cliconsole-error');
+                appendLine('ERROR: ' + error.message, 'cliconsole-error');
+                setStatus('error', messages.connectionInterrupted);
             }
         }
 
-        runButton.addEventListener('click', startCommand);
-        stopButton.addEventListener('click', stopCommand);
+        runButton.addEventListener('click', () => {
+            void startCommand();
+        });
+        stopButton.addEventListener('click', () => {
+            void stopCommand();
+        });
         input.addEventListener('keydown', event => {
             if (event.key === 'Enter') {
                 event.preventDefault();
                 if (running) {
-                    sendInput();
+                    void sendInput();
                 } else {
-                    startCommand();
+                    void startCommand();
                 }
-            }
-        });
-        clearButton.addEventListener('click', () => {
-            if (running) {
                 return;
             }
-            if (timer) {
-                window.clearTimeout(timer);
+
+            if (running || event.ctrlKey || event.altKey || event.metaKey) {
+                return;
             }
-            const prompt = document.createElement('span');
-            prompt.className = 'cliconsole-prompt';
-            prompt.textContent = '$';
-            output.replaceChildren(prompt, document.createTextNode(' '));
+
+            if (event.key === 'ArrowUp' && commandHistory.length > 0) {
+                event.preventDefault();
+                if (historyCursor === commandHistory.length) {
+                    historyDraft = input.value;
+                }
+                historyCursor = Math.max(0, historyCursor - 1);
+                input.value = commandHistory[historyCursor];
+            } else if (event.key === 'ArrowDown' && historyCursor < commandHistory.length) {
+                event.preventDefault();
+                historyCursor = Math.min(commandHistory.length, historyCursor + 1);
+                input.value = historyCursor === commandHistory.length
+                    ? historyDraft
+                    : commandHistory[historyCursor];
+            }
+        });
+
+        clearButton.addEventListener('click', () => {
+            if (running || starting) {
+                return;
+            }
+            if (timer !== null) {
+                window.clearTimeout(timer);
+                timer = null;
+            }
+
+            output.replaceChildren();
+            transcriptStarted = true;
             setBadge('ready');
-            status.textContent = messages.readyPrompt;
+            setStatus('ready', messages.readyPrompt);
+            input.value = '';
             input.focus();
         });
+
+        setBadge('ready');
+        setStatus('ready', messages.readyPrompt);
     };
 
     if (document.readyState === 'loading') {
