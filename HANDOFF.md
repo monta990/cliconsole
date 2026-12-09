@@ -18,7 +18,7 @@
 - Remove the redundant Cancel action; retain the Back to console navigation.
 - Refresh successful GitHub release checks hourly, retry failed requests after a five-minute backoff, and never present stale cache data as the latest stable version.
 - Add regression coverage for expired and fresh version caches, failed requests, the cleared terminal prompt and cursor, the inline Save control, the dynamic version label, and configuration navigation.
-- Keep the official GLPI 12 CLI documentation link on both configuration and console pages, with English and Spanish (Mexico) translations.
+- Keep the official GLPI 12 CLI documentation link on the main console page, with English and Spanish (Mexico) translations; omit the duplicate paragraph from configuration.
 - Register the public JavaScript and CSS through GLPI's native hooks. Avoid inline scripts, inline event handlers, and the Twig `csp_nonce()` dependency so GLPI 12.0.0 remains supported.
 - Exclude the source screenshots `config.png` and `user.png` from the installation ZIP.
 - Publish the versioned installation ZIP and portable SHA-256 sidecar through the release workflow.
