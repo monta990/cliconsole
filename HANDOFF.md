@@ -14,9 +14,10 @@
 - Display `PLUGIN_CLICONSOLE_VERSION` dynamically after the `GLPI CLI` label in the terminal title bar.
 - Restore the terminal-ready prompt and CSS blinking cursor after the Clear action.
 - Ensure the next command replaces the ready prompt before writing its command line.
-- Add an accessible Tabler close icon to the configuration Cancel action.
+- Place the Save button beside the PHP CLI path field and reuse the console Run button's gold warning style.
+- Remove the redundant Cancel action; retain the Back to console navigation.
 - Refresh successful GitHub release checks hourly, retry failed requests after a five-minute backoff, and never present stale cache data as the latest stable version.
-- Add regression coverage for expired and fresh version caches, failed requests, the cleared terminal prompt, the cursor, the Cancel icon, and the dynamic version label.
+- Add regression coverage for expired and fresh version caches, failed requests, the cleared terminal prompt and cursor, the inline Save control, the dynamic version label, and configuration navigation.
 - Keep the official GLPI 12 CLI documentation link on both configuration and console pages, with English and Spanish (Mexico) translations.
 - Register the public JavaScript and CSS through GLPI's native hooks. Avoid inline scripts, inline event handlers, and the Twig `csp_nonce()` dependency so GLPI 12.0.0 remains supported.
 - Exclude the source screenshots `config.png` and `user.png` from the installation ZIP.
