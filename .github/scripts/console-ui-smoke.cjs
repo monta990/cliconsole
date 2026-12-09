@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync('js/console.js', 'utf8');
+const source = fs.readFileSync('public/js/console.js', 'utf8');
 const listeners = new Map();
 const requests = [];
 const sessionId = 'a'.repeat(64);
@@ -157,7 +157,7 @@ const sandbox = {
     console,
 };
 
-vm.runInNewContext(source, sandbox, {filename: 'js/console.js'});
+vm.runInNewContext(source, sandbox, {filename: 'public/js/console.js'});
 
 const runHandler = listeners.get('cliconsole-action:click');
 const clearHandler = listeners.get('cliconsole-clear:click');
