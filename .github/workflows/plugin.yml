@@ -46,6 +46,38 @@ jobs:
           unzip -Z1 "${zip}" | grep -qx 'cliconsole/setup.php'
           unzip -Z1 "${zip}" | grep -qx 'cliconsole/plugin.xml'
           unzip -Z1 "${zip}" | grep -qx 'cliconsole/js/console.js'
+          if unzip -Z1 "${zip}" | grep -Eq '^cliconsole/(config|user)\.png          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "zip=${zip}" >> "${GITHUB_OUTPUT}"
+
+      - name: Generate and verify portable SHA-256
+        id: checksum
+        shell: bash
+        run: |
+          cd "$(dirname '${{ steps.package.outputs.zip }}')"
+          zip="$(basename '${{ steps.package.outputs.zip }}')"
+          sha256sum "${zip}" > "${zip}.sha256"
+          sha256sum --check "${zip}.sha256"
+          echo "sha=${zip}.sha256" >> "${GITHUB_OUTPUT}"
+
+      - name: Upload raw installable ZIP
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          path: ${{ steps.package.outputs.zip }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload portable checksum
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          path: ${{ steps.package.outputs.zip }}.sha256
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+; then
+            echo "Documentation screenshots must not be included in the installable ZIP."
+            exit 1
+          fi
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
           echo "zip=${zip}" >> "${GITHUB_OUTPUT}"
 
