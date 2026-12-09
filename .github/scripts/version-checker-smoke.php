@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use GlpiPlugin\\Cliconsole\\VersionChecker;
+use GlpiPlugin\Cliconsole\VersionChecker;
 
 if (!function_exists('__')) {
     function __(string $message, ?string $domain = null): string
@@ -83,7 +83,7 @@ try {
     $status = VersionChecker::getStatus();
     $assert(($status['state'] ?? '') === 'unavailable', 'A recent failed request was not treated as unavailable.');
 
-    echo "CLI Console version-checker smoke tests passed.\\n";
+    echo "CLI Console version-checker smoke tests passed.\n";
 } finally {
     $remove = static function (string $path) use (&$remove): void {
         if (is_dir($path) && !is_link($path)) {
