@@ -350,6 +350,8 @@
 
             output.replaceChildren();
             transcriptStarted = true;
+            historyCursor = commandHistory.length;
+            historyDraft = '';
             setBadge('ready');
             setStatus('ready', messages.readyPrompt);
             input.value = '';
