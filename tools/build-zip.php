@@ -76,12 +76,10 @@ $releaseFiles = [
     'CHANGELOG.md',
     'LICENSE',
     'README.md',
-    'config.png',
     'hook.php',
     'logo.png',
     'plugin.xml',
     'setup.php',
-    'user.png',
 ];
 $releaseDirectories = [
     'css',
@@ -197,6 +195,7 @@ for ($index = 0; $index < $check->numFiles; $index++) {
         || str_starts_with($entryName, 'cliconsole/.github/')
         || str_starts_with($entryName, 'cliconsole/tools/')
         || $entryName === 'cliconsole/HANDOFF.md'
+        || in_array($entryName, ['cliconsole/config.png', 'cliconsole/user.png'], true)
     ) {
         $check->close();
         @unlink($outputZip);
