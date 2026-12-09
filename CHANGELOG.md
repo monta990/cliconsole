@@ -31,6 +31,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - Extend CSP regression validation to scan external JavaScript assets for deprecated `$.globalEval()` calls, separately from Twig/HTML attribute checks.
 - Emit the external console JavaScript from the console route after the terminal markup using GLPI's `Html::script()` helper.
 - Verify the generated ZIP's required runtime files, archive integrity, and portable SHA-256 checksum before upload.
+- Exclude the source screenshots `config.png` and `user.png` from the installation ZIP.
 
 ---
 
