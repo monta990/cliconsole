@@ -14,9 +14,10 @@ concurrency:
 
 jobs:
   php:
-    name: PHP ${{ matrix.php-version }}
+    name: PHP ${{ matrix.php-version }}${{ matrix.experimental && ' (experimental)' || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
@@ -29,13 +30,15 @@ jobs:
             experimental: false
           - php-version: '8.6'
             experimental: false
+          - php-version: '8.7'
+            experimental: true
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
       - name: Set up PHP ${{ matrix.php-version }}
-        uses: shivammathur/setup-php@2.37.2
+        uses: shivammathur/setup-php@2.40.0
         with:
           php-version: ${{ matrix.php-version }}
           extensions: none
