@@ -82,3 +82,6 @@ jobs:
 
       - name: Run isolated CLI, worker, audit, and session smoke tests
         run: php .github/scripts/runtime-smoke.php
+
+      - name: Run release version-checker smoke tests
+        run: php .github/scripts/version-checker-smoke.php
