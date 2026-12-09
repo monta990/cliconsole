@@ -93,8 +93,8 @@ if ($twigFiles === []) {
 foreach ($twigFiles as $twigFile) {
     $twig = (string) file_get_contents($twigFile);
     $templateName = basename($twigFile);
-    $scriptTagPattern = '~<script\\b([^>]*)>~i';
-    $noncePattern = '~\\bnonce\\s*=\\s*"\\s*\\{\\{\\s*csp_nonce\\(\\)\\s*\\}\\}\\s*"~i';
+    $scriptTagPattern = '~<script\b([^>]*)>~i';
+    $noncePattern = '~\bnonce\s*=\s*"\s*\{\{\s*csp_nonce\(\)\s*\}\}\s*"~i';
 
     preg_match_all($scriptTagPattern, $twig, $scriptTags, PREG_SET_ORDER);
     foreach ($scriptTags as $scriptTag) {
@@ -103,11 +103,11 @@ foreach ($twigFiles as $twigFile) {
         }
     }
 
-    if (preg_match('~<[^>]+\\s+on[a-z]+\\s*=~i', $twig) === 1) {
+    if (preg_match('~<[^>]+\s+on[a-z]+\s*=~i', $twig) === 1) {
         $fail('Inline event handlers are forbidden in templates/' . $templateName . '.');
     }
 
-    if (preg_match('~(?:href|action)\\s*=\\s*"\\s*javascript:~i', $twig) === 1) {
+    if (preg_match('~(?:href|action)\s*=\s*"\s*javascript:~i', $twig) === 1) {
         $fail('javascript: URLs are forbidden in templates/' . $templateName . '.');
     }
 
