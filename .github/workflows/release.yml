@@ -28,17 +28,35 @@ jobs:
           coverage: none
 
       - name: Validate release and build installation ZIP
+        id: package
         shell: bash
         run: |
           php .github/scripts/validate-plugin.php
           mkdir -p "${RUNNER_TEMP}/release"
           php tools/build-zip.php "${RUNNER_TEMP}/release"
-          version="$(sed -n "s/.*PLUGIN_CLICONSOLE_VERSION', '\\([^']*\\)'.*/\\1/p" setup.php)"
+          version="$(php -r "require 'setup.php'; echo PLUGIN_CLICONSOLE_VERSION;")"
           tag="${GITHUB_REF_NAME#v}"
           if [[ -z "${version}" || "${tag}" != "${version}" ]]; then
             echo "Release tag does not match the plugin version."
             exit 1
           fi
-          zip="${RUNNER_TEMP}/release/cliconsole-${version}.zip"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "directory=${RUNNER_TEMP}/release" >> "${GITHUB_OUTPUT}"
+
+      - name: Generate portable SHA-256 checksum
+        working-directory: ${{ steps.package.outputs.directory }}
+        shell: bash
+        run: |
+          zip="cliconsole-${{ steps.package.outputs.version }}.zip"
           sha256sum "${zip}" > "${zip}.sha256"
-          gh release upload "${GITHUB_REF_NAME}" "${zip}" "${zip}.sha256" --clobber
+          sha256sum --check "${zip}.sha256"
+
+      - name: Upload ZIP and SHA-256 to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" \
+            "${{ steps.package.outputs.directory }}/cliconsole-${{ steps.package.outputs.version }}.zip" \
+            "${{ steps.package.outputs.directory }}/cliconsole-${{ steps.package.outputs.version }}.zip.sha256" \
+            --clobber

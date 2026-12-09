@@ -24,6 +24,7 @@ $requiredFiles = [
     'src/Controller/ConsoleController.php',
     'templates/configuration.html.twig',
     'templates/console.html.twig',
+    'js/console.js',
     'css/cliconsole.css',
     'locales/cliconsole.po',
     'locales/es_MX.po',
@@ -85,36 +86,97 @@ if (preg_match("~'csp_compliant'\\s*=>\\s*true~", $setup) !== 1) {
     $fail('The plugin must explicitly declare csp_compliant => true after CSP validation.');
 }
 
-$twigFiles = glob($root . '/templates/*.html.twig') ?: [];
-if ($twigFiles === []) {
-    $fail('No Twig templates were found for CSP validation.');
+$nonceAttributePattern = <<<'REGEX'
+~(?:^|\s)nonce\s*=\s*(?:"\s*\{\{\s*csp_nonce\(\)\s*\}\}\s*"|'\s*\{\{\s*csp_nonce\(\)\s*\}\}\s*')(?=\s|/|$)~i
+REGEX;
+$javascriptUrlPattern = <<<'REGEX'
+~(?:^|\s)(?:href|action)\s*=\s*(?:"\s*javascript:|'\s*javascript:|javascript:[^\s>]*)~i
+REGEX;
+$inlineEventPattern = <<<'REGEX'
+~<[^>]+\s+on[a-z][a-z0-9:_-]*\s*=~i
+REGEX;
+
+$hasValidNonce = static function (string $attributes) use ($nonceAttributePattern): bool {
+    return preg_match($nonceAttributePattern, trim($attributes)) === 1;
+};
+$hasJavascriptUrl = static function (string $source) use ($javascriptUrlPattern): bool {
+    return preg_match($javascriptUrlPattern, $source) === 1;
+};
+$hasInlineEvent = static function (string $source) use ($inlineEventPattern): bool {
+    return preg_match($inlineEventPattern, $source) === 1;
+};
+
+// Keep the security checks themselves covered against common bypass variants.
+$nonceFixtures = [
+    ['valid nonce attribute', 'nonce="{{ csp_nonce() }}"', true],
+    ['valid single-quoted nonce attribute', " nonce='{{ csp_nonce() }}'", true],
+    ['data-nonce must not count as nonce', 'data-nonce="{{ csp_nonce() }}"', false],
+    ['nonce must use the Twig helper', 'nonce="static-value"', false],
+];
+foreach ($nonceFixtures as [$fixtureName, $fixture, $expected]) {
+    if ($hasValidNonce($fixture) !== $expected) {
+        $fail('CSP nonce validator self-test failed: ' . $fixtureName . '.');
+    }
 }
 
-foreach ($twigFiles as $twigFile) {
-    $twig = (string) file_get_contents($twigFile);
-    $templateName = basename($twigFile);
-    $scriptTagPattern = '~<script\b([^>]*)>~i';
-    $noncePattern = '~\bnonce\s*=\s*"\s*\{\{\s*csp_nonce\(\)\s*\}\}\s*"~i';
+$javascriptFixtures = [
+    ['double-quoted javascript URL', '<a href="javascript:alert(1)">', true],
+    ['single-quoted javascript URL', "<a href='javascript:alert(1)'>", true],
+    ['unquoted javascript URL', '<a href=javascript:alert(1)>', true],
+    ['javascript action URL', '<form action="javascript:alert(1)">', true],
+    ['normal relative URL', '<a href="/plugins/cliconsole/">', false],
+];
+foreach ($javascriptFixtures as [$fixtureName, $fixture, $expected]) {
+    if ($hasJavascriptUrl($fixture) !== $expected) {
+        $fail('CSP javascript URL validator self-test failed: ' . $fixtureName . '.');
+    }
+}
 
-    preg_match_all($scriptTagPattern, $twig, $scriptTags, PREG_SET_ORDER);
+if ($hasInlineEvent('<button onclick="run()">Run</button>') !== true) {
+    $fail('CSP inline event validator self-test failed.');
+}
+if ($hasInlineEvent('<button data-onclick="run">Run</button>') !== false) {
+    $fail('CSP inline event validator incorrectly matched a data-* attribute.');
+}
+
+$scanFiles = [$root . '/setup.php', $root . '/hook.php'];
+foreach ([$root . '/templates', $root . '/src'] as $scanDirectory) {
+    $scanIterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($scanDirectory, FilesystemIterator::SKIP_DOTS)
+    );
+    foreach ($scanIterator as $scanFile) {
+        if (
+            $scanFile->isFile()
+            && in_array($scanFile->getExtension(), ['php', 'twig'], true)
+        ) {
+            $scanFiles[] = $scanFile->getPathname();
+        }
+    }
+}
+
+foreach ($scanFiles as $scanFile) {
+    $source = (string) file_get_contents($scanFile);
+    $relativeFile = str_replace('\\', '/', substr($scanFile, strlen($root) + 1));
+    preg_match_all('~<script\b([^>]*)>~i', $source, $scriptTags, PREG_SET_ORDER);
     foreach ($scriptTags as $scriptTag) {
-        if (preg_match($noncePattern, $scriptTag[1]) !== 1) {
-            $fail('Every script in templates/' . $templateName . ' must use nonce="{{ csp_nonce() }}".');
+        if (!$hasValidNonce($scriptTag[1])) {
+            $fail('Every script tag in ' . $relativeFile . ' must use a real nonce="{{ csp_nonce() }}" attribute.');
         }
     }
 
-    if (preg_match('~<[^>]+\s+on[a-z]+\s*=~i', $twig) === 1) {
-        $fail('Inline event handlers are forbidden in templates/' . $templateName . '.');
+    if ($hasInlineEvent($source)) {
+        $fail('Inline event handlers are forbidden by GLPI CSP in ' . $relativeFile . '.');
     }
 
-    if (preg_match('~(?:href|action)\s*=\s*"\s*javascript:~i', $twig) === 1) {
-        $fail('javascript: URLs are forbidden in templates/' . $templateName . '.');
+    if ($hasJavascriptUrl($source)) {
+        $fail('javascript: URLs are forbidden by GLPI CSP in ' . $relativeFile . '.');
     }
 
-    if (str_contains($twig, '$.globalEval(') || str_contains($twig, 'reExecuteTrustedScript(')) {
-        $fail('Dynamic trusted script evaluation is forbidden in templates/' . $templateName . '.');
+    if (str_contains($source, '$.globalEval(')) {
+        $fail('$.globalEval() is forbidden by GLPI CSP in ' . $relativeFile . '; use reExecuteTrustedScript() where needed.');
     }
 }
+
 
 $sourceRoot = $root . '/src';
 $iterator = new RecursiveIteratorIterator(

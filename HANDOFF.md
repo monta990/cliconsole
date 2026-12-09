@@ -28,8 +28,10 @@ The audit protection for `glpi:config:set` and `config:set` continues to withhol
 - Run `php tools/build-zip.php` from the repository root (PHP 8.3+ with ext-zip).
 - Default output: `dist/cliconsole-1.0.5.zip`.
 - An output directory or an explicit ZIP path can be supplied as the first argument.
-- The ZIP contains the installable `cliconsole/` directory and excludes CI tooling, GitHub workflows, the builder, and HANDOFF.md.
-- The plugin workflow builds and uploads the same ZIP as a downloadable GitHub Actions artifact.
+- The ZIP contains the installable `cliconsole/` directory (including `js/`) and excludes CI tooling, GitHub workflows, the builder, and HANDOFF.md.
+- The plugin workflow builds and uploads the final ZIP directly as a downloadable GitHub Actions artifact.
+- Published GitHub Releases receive the versioned installation ZIP and a portable `.sha256` sidecar that passes `sha256sum -c` after download.
+- The console UI is loaded from `js/console.js` through GLPI's `add_javascript` hook; GLPI adds the CSP nonce to the generated script tag. The Twig template only passes endpoints and translated labels through escaped `data-*` attributes.
 
 ## Validation to perform
 
