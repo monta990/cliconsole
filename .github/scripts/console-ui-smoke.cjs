@@ -8,29 +8,53 @@ const source = fs.readFileSync('public/js/console.js', 'utf8');
 const listeners = new Map();
 const requests = [];
 const sessionId = 'a'.repeat(64);
+let lastCommand = '';
+let pollCount = 0;
+let scheduledPoll = null;
 
 function makeElement(id) {
     const handlers = new Map();
+    const classes = new Set();
     const element = {
         id,
         value: id === 'cliconsole-command' ? 'glpi:system:status' : '',
         disabled: false,
         className: '',
-        classList: {
-            toggle() {},
-        },
         children: [],
         scrollTop: 0,
+        scrollHeight: 100,
         focused: false,
+        classList: {
+            toggle(name, force) {
+                const shouldAdd = force === undefined ? !classes.has(name) : Boolean(force);
+                if (shouldAdd) {
+                    classes.add(name);
+                } else {
+                    classes.delete(name);
+                }
+                element.className = [...classes].join(' ');
+                return shouldAdd;
+            },
+            contains(name) {
+                return classes.has(name);
+            },
+        },
         addEventListener(type, callback) {
             handlers.set(type, callback);
             listeners.set(id + ':' + type, callback);
         },
         appendChild(child) {
+            child.parentNode = this;
             this.children.push(child);
+            this._textContent = '';
+            return child;
         },
         replaceChildren(...children) {
-            this.children = children;
+            this.children = [];
+            this._textContent = '';
+            for (const child of children) {
+                this.appendChild(child);
+            }
             this.wasCleared = true;
         },
         focus() {
@@ -41,8 +65,12 @@ function makeElement(id) {
         },
         set textContent(value) {
             this._textContent = String(value);
+            this.children = [];
         },
         get textContent() {
+            if (this.children.length > 0) {
+                return this.children.map((child) => child.textContent || '').join('');
+            }
             return this._textContent || '';
         },
     };
@@ -59,6 +87,9 @@ const elements = {
     'cliconsole-status-badge': makeElement('cliconsole-status-badge'),
     'cliconsole-input-prefix': makeElement('cliconsole-input-prefix'),
 };
+const initialPrompt = makeElement('cliconsole-initial-prompt');
+initialPrompt.textContent = 'glpi$ ';
+elements['cliconsole-output'].appendChild(initialPrompt);
 
 const root = {
     dataset: {
@@ -67,7 +98,6 @@ const root = {
         inputUrl: '/plugins/cliconsole/ajax/Console/Input',
         outputUrl: '/plugins/cliconsole/ajax/Console/Output',
         controlUrl: '/plugins/cliconsole/ajax/Console/Control',
-        csrfToken: 'csrf-smoke-token',
         messageReady: 'Ready',
         messageRunning: 'Running',
         messageCompleted: 'Completed',
@@ -106,9 +136,9 @@ const document = {
     },
 };
 
-const response = (data) => ({
-    ok: true,
-    status: 200,
+const response = (data, status = 200) => ({
+    ok: status >= 200 && status < 300,
+    status,
     async text() {
         return JSON.stringify(data);
     },
@@ -118,24 +148,60 @@ async function fetchMock(url, options) {
     requests.push({url, options});
     const body = new URLSearchParams(options.body);
 
-    assert.equal(body.get('_glpi_csrf_token'), 'csrf-smoke-token');
+    assert.equal(
+        body.has('_glpi_csrf_token'),
+        false,
+        'GLPI 12 must use browser Fetch Metadata CSRF protection, not a legacy request token.'
+    );
 
     if (url === root.dataset.startUrl) {
-        assert.equal(body.get('command'), 'glpi:system:status');
+        lastCommand = body.get('command');
+        assert.ok(lastCommand, 'Start must receive a command.');
         return response({success: true, session: sessionId});
     }
     if (url === root.dataset.runUrl) {
         assert.equal(body.get('session'), sessionId);
-        assert.equal(body.get('command'), 'glpi:system:status');
+        assert.equal(body.get('command'), lastCommand);
+        return response({success: true});
+    }
+    if (url === root.dataset.inputUrl) {
+        assert.equal(body.get('session'), sessionId);
+        assert.equal(body.get('input'), 'yes');
+        return response({success: true});
+    }
+    if (url === root.dataset.controlUrl) {
+        assert.equal(body.get('session'), sessionId);
+        assert.equal(body.get('action'), 'terminate');
         return response({success: true});
     }
     if (url === root.dataset.outputUrl) {
         assert.equal(body.get('session'), sessionId);
+        pollCount++;
+        if (pollCount === 1) {
+            return response({
+                success: true,
+                stdout: 'Waiting for confirmation...\n',
+                stderr: '',
+                stdout_offset: 30,
+                stderr_offset: 0,
+                status: {state: 'running', exit_code: null},
+            });
+        }
+        if (pollCount === 2) {
+            return response({
+                success: true,
+                stdout: '',
+                stderr: '',
+                stdout_offset: 30,
+                stderr_offset: 0,
+                status: {state: 'terminated', exit_code: 143},
+            });
+        }
         return response({
             success: true,
-            stdout: 'CLI Console UI smoke passed',
+            stdout: 'Cache cleared.\n',
             stderr: '',
-            stdout_offset: 27,
+            stdout_offset: 14,
             stderr_offset: 0,
             status: {state: 'finished', exit_code: 0},
         });
@@ -147,10 +213,13 @@ async function fetchMock(url, options) {
 const sandbox = {
     document,
     window: {
-        setTimeout() {
+        setTimeout(callback) {
+            scheduledPoll = callback;
             return 1;
         },
-        clearTimeout() {},
+        clearTimeout() {
+            scheduledPoll = null;
+        },
     },
     fetch: fetchMock,
     URLSearchParams,
@@ -160,34 +229,74 @@ const sandbox = {
 vm.runInNewContext(source, sandbox, {filename: 'public/js/console.js'});
 
 const runHandler = listeners.get('cliconsole-action:click');
+const stopHandler = listeners.get('cliconsole-stop:click');
 const clearHandler = listeners.get('cliconsole-clear:click');
+const inputHandler = listeners.get('cliconsole-command:keydown');
 
 assert.equal(typeof runHandler, 'function', 'Run button must receive a click handler.');
+assert.equal(typeof stopHandler, 'function', 'Stop button must receive a click handler.');
 assert.equal(typeof clearHandler, 'function', 'Clear button must receive a click handler.');
+assert.equal(typeof inputHandler, 'function', 'The command input must support keyboard interaction.');
 
 (async () => {
     await runHandler();
-    await new Promise((resolve) => setImmediate(resolve));
 
     assert.deepEqual(
-        requests.map((request) => request.url),
+        requests.slice(0, 3).map((request) => request.url),
         [root.dataset.startUrl, root.dataset.runUrl, root.dataset.outputUrl],
         'Run must create, launch, and poll the CLI session.'
     );
-    assert.equal(elements['cliconsole-status-badge'].textContent, 'Completed');
-    assert.match(
-        elements['cliconsole-output'].children.map((child) => child.textContent || '').join(''),
-        /CLI Console UI smoke passed/
+    assert.equal(elements['cliconsole-status-badge'].textContent, 'Running');
+    assert.equal(elements['cliconsole-input-prefix'].textContent, '>');
+    assert.equal(typeof scheduledPoll, 'function', 'A running command must continue polling.');
+
+    elements['cliconsole-command'].value = 'yes';
+    inputHandler({key: 'Enter', preventDefault() {}});
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.ok(
+        requests.some((request) => request.url === root.dataset.inputUrl),
+        'Enter must send interactive input to the running command.'
     );
 
-    await clearHandler();
+    await stopHandler();
+    assert.ok(
+        requests.some((request) => request.url === root.dataset.controlUrl),
+        'Stop must send the terminate control action.'
+    );
 
-    assert.equal(elements['cliconsole-output'].wasCleared, true, 'Clear must reset terminal output.');
+    await scheduledPoll();
+    assert.equal(elements['cliconsole-status-badge'].textContent, 'Stopped');
+    assert.equal(elements['cliconsole-input-prefix'].textContent, '$');
+
+    elements['cliconsole-command'].value = 'glpi:cache:clear';
+    await runHandler();
+
+    const transcript = elements['cliconsole-output'].textContent;
+    assert.match(transcript, /glpi\$ glpi:system:status/);
+    assert.match(transcript, /Waiting for confirmation/);
+    assert.match(transcript, /> yes/);
+    assert.match(transcript, /Process stopped/);
+    assert.match(transcript, /glpi\$ glpi:cache:clear/);
+    assert.match(transcript, /Cache cleared/);
+    assert.equal(elements['cliconsole-status-badge'].textContent, 'Completed');
+
+    inputHandler({key: 'ArrowUp', preventDefault() {}});
+    assert.equal(elements['cliconsole-command'].value, 'glpi:cache:clear', 'ArrowUp must recall the latest command.');
+    inputHandler({key: 'ArrowUp', preventDefault() {}});
+    assert.equal(elements['cliconsole-command'].value, 'glpi:system:status', 'ArrowUp must walk command history.');
+    inputHandler({key: 'ArrowDown', preventDefault() {}});
+    assert.equal(elements['cliconsole-command'].value, 'glpi:cache:clear', 'ArrowDown must move forward in command history.');
+
+    await clearHandler();
+    assert.equal(elements['cliconsole-output'].textContent, '', 'Clear must clear the visible terminal transcript.');
     assert.equal(elements['cliconsole-status-badge'].textContent, 'Ready');
     assert.equal(elements['cliconsole-status'].textContent, 'Ready. Enter a GLPI console command.');
     assert.equal(elements['cliconsole-command'].focused, true);
 
-    process.stdout.write('Console UI smoke passed: Run starts and polls a command; Clear resets the terminal.\n');
+    inputHandler({key: 'ArrowUp', preventDefault() {}});
+    assert.equal(elements['cliconsole-command'].value, 'glpi:cache:clear', 'Clear must not erase the in-memory command history.');
+
+    process.stdout.write('Console UI smoke passed: transcript history, interactive input, stop, command recall, and clear behavior.\n');
 })().catch((error) => {
     process.stderr.write(error.stack + '\n');
     process.exitCode = 1;
