@@ -36,6 +36,7 @@ final class ConsoleController extends AbstractController
 
         return $this->render('@cliconsole/console.html.twig', [
             'php_binary' => $config['php_binary'] ?? '',
+            'plugin_version' => PLUGIN_CLICONSOLE_VERSION,
             'config_url' => rtrim($CFG_GLPI['root_doc'], '/') . '/plugins/cliconsole/config',
             'start_url' => rtrim($CFG_GLPI['root_doc'], '/') . '/plugins/cliconsole/ajax/Console/Start',
             'run_url' => rtrim($CFG_GLPI['root_doc'], '/') . '/plugins/cliconsole/ajax/Console/Run',
