@@ -11,18 +11,19 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Display the installed plugin version beside the GLPI CLI terminal label.
-- Add an accessible close icon to the configuration Cancel action.
+- Place the Save button beside the PHP CLI path field, using the same gold warning style as the console Run button.
 - Restore the `glpi$` prompt and blinking cursor after clearing the terminal.
 
 ### Changed
 
 - Refresh successful GitHub release checks hourly and retry failed checks after a short backoff.
 - Do not present stale cached release information as the latest published version.
+- Remove the redundant Cancel action from configuration; the existing Back to console link provides the same navigation.
 
 ### Fixed
 
 - Preserve a visible ready prompt after clearing the terminal without duplicating it when the next command is entered.
-- Add regression coverage for the restored terminal prompt, cursor, Cancel icon, dynamic version label, and release-check cache behavior.
+- Add regression coverage for the restored terminal prompt and cursor, inline Save action, dynamic version label, and release-check cache behavior.
 
 ## [1.0.6] - 2026-12-09
 
