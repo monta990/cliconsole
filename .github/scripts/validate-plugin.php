@@ -212,7 +212,7 @@ if ($javascriptFiles === []) {
 
 foreach ($javascriptFiles as $javascriptFile) {
     $javascriptSource = (string) file_get_contents($javascriptFile);
-    $relativeFile = str_replace('\\\\', '/', substr($javascriptFile, strlen($root) + 1));
+    $relativeFile = str_replace(DIRECTORY_SEPARATOR, '/', substr($javascriptFile, strlen($root) + 1));
     if ($hasGlobalEval($javascriptSource)) {
         $fail('$.globalEval() is forbidden by GLPI CSP in JavaScript asset ' . $relativeFile . '; use reExecuteTrustedScript() where needed.');
     }
