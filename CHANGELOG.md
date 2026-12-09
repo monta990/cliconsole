@@ -6,22 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Versioning follows [Semantic Versioning](https://semver.org/).
 
-## [1.0.7] - 2026-12-09
-
-### Fixed
-
-- Load the console JavaScript directly from the console route using GLPI's `Html::script()` helper, so the script is emitted after the terminal controls and receives the CSP nonce on GLPI versions where CSP is enabled.
-- Add an automated UI smoke test that exercises the Run and Clear button handlers, including the Start, Run, and Output request flow.
-- Exclude `config.png` and `user.png` from the installable ZIP while retaining the screenshots in the source repository and manifest metadata.
-
----
-
 ## [1.0.6] - 2026-12-09
 
 ### Added
 
 - Restore the contextual link to GLPI 12's official available CLI commands documentation on both the configuration and main console pages, with English and Spanish (Mexico) translations.
-- Load console behavior from the external `js/console.js` asset registered through GLPI's `add_javascript` hook.
+- Load console behavior from the external `js/console.js` asset emitted by the console route through GLPI's `Html::script()` helper, which applies GLPI's CSP nonce when CSP is enabled.
 - Add CSP regression checks for nonce attribute boundaries, inline event handlers, and `javascript:` URLs; scan external JavaScript assets separately for `$.globalEval()`.
 - Add a release workflow that attaches the versioned installation ZIP and its portable SHA-256 checksum to GitHub Releases.
 - Add experimental, non-blocking PHP 8.7 nightly coverage alongside the required PHP 8.3–8.6 test matrix.
@@ -37,8 +27,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Exclude the source screenshots `config.png` and `user.png` from the generated installation ZIP while retaining them in the repository for the plugin metadata.
 - Extend CSP regression validation to scan external JavaScript assets for deprecated `$.globalEval()` calls, separately from Twig/HTML attribute checks.
-- Remove inline JavaScript from the console Twig template and register the external script through GLPI's JavaScript hook for CSP compatibility.
+- Emit the external console JavaScript from the console route after the terminal markup using GLPI's `Html::script()` helper.
 - Verify the generated ZIP's required runtime files, archive integrity, and portable SHA-256 checksum before upload.
 
 ---
