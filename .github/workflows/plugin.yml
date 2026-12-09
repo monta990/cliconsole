@@ -43,6 +43,14 @@ jobs:
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
           echo "zip=${RUNNER_TEMP}/cliconsole-package/cliconsole-${version}.zip" >> "${GITHUB_OUTPUT}"
 
+      - name: Verify portable SHA-256 checksum generation
+        shell: bash
+        run: |
+          cd "$(dirname '${{ steps.package.outputs.zip }}')"
+          zip="$(basename '${{ steps.package.outputs.zip }}')"
+          sha256sum "${zip}" > "${zip}.sha256"
+          sha256sum --check "${zip}.sha256"
+
       - name: Upload final installable ZIP
         uses: actions/upload-artifact@v4.6.2
         with:

@@ -86,6 +86,10 @@ if (preg_match("~'csp_compliant'\\s*=>\\s*true~", $setup) !== 1) {
     $fail('The plugin must explicitly declare csp_compliant => true after CSP validation.');
 }
 
+if (!str_contains($setup, "'add_javascript']['cliconsole'][] = 'js/console.js'")) {
+    $fail('The console JavaScript must be registered through GLPI add_javascript so GLPI can apply its CSP nonce.');
+}
+
 $nonceAttributePattern = <<<'REGEX'
 ~(?:^|\s)nonce\s*=\s*(?:"\s*\{\{\s*csp_nonce\(\)\s*\}\}\s*"|'\s*\{\{\s*csp_nonce\(\)\s*\}\}\s*')(?=\s|/|$)~i
 REGEX;
