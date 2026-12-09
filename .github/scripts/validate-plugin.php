@@ -118,7 +118,8 @@ foreach (['config.png', 'user.png'] as $excludedScreenshot) {
         $fail('The installable ZIP must not include the source screenshot ' . $excludedScreenshot . '.');
     }
 }
-if (!str_contains($zipBuilder, "in_array($entryName, ['cliconsole/config.png', 'cliconsole/user.png'], true)")) {
+$screenshotGuard = "in_array(\$entryName, ['cliconsole/config.png', 'cliconsole/user.png'], true)";
+if (!str_contains($zipBuilder, $screenshotGuard)) {
     $fail('The package builder must reject documentation screenshots if they are added to the archive by another path.');
 }
 
