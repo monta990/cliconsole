@@ -12,6 +12,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 - Restore the contextual link to GLPI 12's official available CLI commands documentation on both the configuration and main console pages, with English and Spanish (Mexico) translations.
 - Register the external console JavaScript through GLPI's `ADD_JAVASCRIPT` hook and place plugin CSS/JavaScript under `public/` so GLPI 12 can serve plugin resources correctly.
+- Present command execution as a persistent terminal transcript with command recall, interactive input, and a separate clear-screen action.
+- Use GLPI 12 browser Fetch Metadata for CSRF protection instead of obsolete per-request tokens.
 - Add CSP regression checks for nonce attribute boundaries, inline event handlers, and `javascript:` URLs; scan external JavaScript assets separately for `$.globalEval()`.
 - Add a release workflow that attaches the versioned installation ZIP and its portable SHA-256 checksum to GitHub Releases.
 - Add experimental, non-blocking PHP 8.7 nightly coverage alongside the required PHP 8.3–8.6 test matrix.
