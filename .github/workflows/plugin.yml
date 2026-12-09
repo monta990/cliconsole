@@ -25,21 +25,28 @@ jobs:
       - name: Set up PHP with XML and ZIP support
         uses: shivammathur/setup-php@2.37.2
         with:
-          php-version: '8.5'
+          php-version: '8.6'
           extensions: simplexml, zip
           tools: none
           coverage: none
 
-      - name: Validate plugin manifest, version, compatibility, and required files
+      - name: Validate plugin manifest, version, compatibility, CSP and Twig
         run: php .github/scripts/validate-plugin.php
 
       - name: Build and verify installable plugin ZIP
-        run: php tools/build-zip.php "$RUNNER_TEMP/cliconsole-package"
+        id: package
+        shell: bash
+        run: |
+          mkdir -p "${RUNNER_TEMP}/cliconsole-package"
+          php tools/build-zip.php "${RUNNER_TEMP}/cliconsole-package"
+          version="$(php -r "require 'setup.php'; echo PLUGIN_CLICONSOLE_VERSION;")"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "zip=${RUNNER_TEMP}/cliconsole-package/cliconsole-${version}.zip" >> "${GITHUB_OUTPUT}"
 
-      - name: Upload installable plugin ZIP
+      - name: Upload final installable ZIP
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: cliconsole-${{ github.sha }}
-          path: ${{ runner.temp }}/cliconsole-package/cliconsole-1.0.5.zip
+          name: cliconsole-installation-zip
+          path: ${{ steps.package.outputs.zip }}
           if-no-files-found: error
           retention-days: 14
