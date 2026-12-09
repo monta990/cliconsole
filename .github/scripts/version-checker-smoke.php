@@ -54,7 +54,7 @@ try {
         'An expired cache was incorrectly reported as a current authoritative version when remote GitHub access is unavailable.'
     );
     $assert(
-        ($status['latest'] ?? 'not-null') === null,
+        array_key_exists('latest', $status) && $status['latest'] === null,
         'An unavailable remote check must not expose the expired cached version as latest.'
     );
 
