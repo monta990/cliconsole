@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace GlpiPlugin\\Cliconsole;
+namespace GlpiPlugin\Cliconsole;
 
 use RuntimeException;
+
 
 final class VersionChecker
 {
