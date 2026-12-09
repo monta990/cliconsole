@@ -5,6 +5,24 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const source = fs.readFileSync('public/js/console.js', 'utf8');
+const consoleTemplate = fs.readFileSync('templates/console.html.twig', 'utf8');
+const configurationTemplate = fs.readFileSync('templates/configuration.html.twig', 'utf8');
+const controllerSource = fs.readFileSync('src/Controller/ConsoleController.php', 'utf8');
+
+assert.ok(
+    configurationTemplate.includes('<i class="ti ti-x me-1" aria-hidden="true"></i>'),
+    'The configuration Cancel action must include an accessible icon.'
+);
+assert.ok(
+    consoleTemplate.includes('<span class="cliconsole-window-context">GLPI CLI {{ plugin_version }}</span>'),
+    'The terminal header must display the installed plugin version after GLPI CLI.'
+);
+assert.match(
+    controllerSource,
+    /'plugin_version'\s*=>\s*PLUGIN_CLICONSOLE_VERSION/,
+    'The console controller must provide the installed plugin version dynamically.'
+);
+
 const listeners = new Map();
 const requests = [];
 const sessionId = 'a'.repeat(64);
@@ -21,6 +39,7 @@ function makeElement(id) {
         disabled: false,
         className: '',
         children: [],
+        attributes: {},
         scrollTop: 0,
         scrollHeight: 100,
         focused: false,
@@ -42,6 +61,9 @@ function makeElement(id) {
         addEventListener(type, callback) {
             handlers.set(type, callback);
             listeners.set(id + ':' + type, callback);
+        },
+        setAttribute(name, value) {
+            this.attributes[name] = String(value);
         },
         appendChild(child) {
             child.parentNode = this;
@@ -288,7 +310,16 @@ assert.equal(typeof inputHandler, 'function', 'The command input must support ke
     assert.equal(elements['cliconsole-command'].value, 'glpi:cache:clear', 'ArrowDown must move forward in command history.');
 
     await clearHandler();
-    assert.equal(elements['cliconsole-output'].textContent, '', 'Clear must clear the visible terminal transcript.');
+    assert.equal(
+        elements['cliconsole-output'].textContent,
+        'glpi$ ',
+        'Clear must leave a fresh GLPI prompt in the terminal transcript.'
+    );
+    const readyCursor = elements['cliconsole-output'].children.find(
+        (child) => child.className === 'cliconsole-cursor'
+    );
+    assert.ok(readyCursor, 'Clear must restore the blinking terminal cursor.');
+    assert.equal(readyCursor.attributes['aria-hidden'], 'true', 'The decorative cursor must remain hidden from assistive technology.');
     assert.equal(elements['cliconsole-status-badge'].textContent, 'Ready');
     assert.equal(elements['cliconsole-status'].textContent, 'Ready. Enter a GLPI console command.');
     assert.equal(elements['cliconsole-command'].focused, true);
