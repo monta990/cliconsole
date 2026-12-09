@@ -6,7 +6,7 @@
 - Base version: 1.0.5
 - Branch: `fix/csp-twig-release-artifacts`
 - Purpose: GLPI CSP compatibility, reproducible installation packaging, Node.js 24 artifact upload, and PHP 8.7 experimental CI coverage.
-- Status: the resource layout now follows GLPI 12's public plugin asset resolver. Final CI and package validation for this 1.0.6 revision are running; live GLPI installation verification remains pending.
+- Status: GLPI public asset layout, all automated Actions, and the regenerated 1.0.6 package/checksum passed. Installation verification on the user's GLPI 12.0.3 instance remains pending.
 
 ## Changes
 
@@ -43,12 +43,13 @@ The console page passes endpoints, CSRF token, and translated UI strings through
 
 ## Validation
 
-1. Confirm GLPI 12.0.3 resolves plugin resources from the plugin `public/` directory.
-2. Verify that `Hooks::ADD_CSS` registers `css/cliconsole.css` and `Hooks::ADD_JAVASCRIPT` registers `js/console.js`, while the corresponding files live under `public/css/` and `public/js/`.
-3. Run PHP 8.3–8.6 required CI and PHP 8.7 experimental CI, including the Run/Clear UI smoke test.
-4. Run CSP, security, quality and package workflows.
-5. Verify the 1.0.6 ZIP includes the public CSS/JS paths, excludes legacy root `css/` and `js/` resources, and contains neither `config.png` nor `user.png`.
-6. Install the resulting package on GLPI 12.0.3 and confirm both asset requests return HTTP 200 and the terminal controls respond.
+1. **Passed:** verified against GLPI 12.0.3 core behavior: plugin URLs without `public/` resolve to files under the plugin's `public/` directory.
+2. **Passed:** `Hooks::ADD_CSS` registers `css/cliconsole.css` and `Hooks::ADD_JAVASCRIPT` registers `js/console.js`; physical assets are stored under `public/css/` and `public/js/`.
+3. **Passed:** PHP 8.3, 8.4, 8.5, 8.6 and experimental PHP 8.7 nightly CI, including the Run/Clear UI smoke test.
+4. **Passed:** security invariants, PSR-12 quality, Twig CSP validation, plugin structure, package generation and SHA-256.
+5. **Passed:** generated `cliconsole-1.0.6.zip` (65,770 bytes, 22 entries); archive integrity and SHA-256 verified.
+6. **Passed:** ZIP contains `cliconsole/public/css/cliconsole.css` and `cliconsole/public/js/console.js`; excludes root `css/`, root `js/`, `config.png` and `user.png`.
+7. Install the resulting package on GLPI 12.0.3 and confirm both asset requests return HTTP 200 and the terminal controls respond.
 
 ## Deployment notes
 
