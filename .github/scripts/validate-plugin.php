@@ -141,22 +141,33 @@ if (!str_contains($zipBuilder, $screenshotGuard)) {
 }
 
 $cliDocumentationUrl = 'https://help.glpi-project.org/glpi-12/glpi-command-line-interface-cli/available-commands';
-foreach (['configuration.html.twig', 'console.html.twig'] as $templateFile) {
-    $template = (string) file_get_contents($root . '/templates/' . $templateFile);
-    if (!str_contains($template, 'href="' . $cliDocumentationUrl . '"')) {
-        $fail('The ' . $templateFile . ' page must link to GLPI 12 official CLI command documentation.');
-    }
+$consoleTemplate = (string) file_get_contents($root . '/templates/console.html.twig');
+if (!str_contains($consoleTemplate, 'href="' . $cliDocumentationUrl . '"')) {
+    $fail('The main console page must link to GLPI 12 official CLI command documentation.');
+}
+
+$configurationTemplate = (string) file_get_contents($root . '/templates/configuration.html.twig');
+if (
+    str_contains($configurationTemplate, $cliDocumentationUrl)
+    || str_contains($configurationTemplate, 'available GLPI console commands')
+    || str_contains($configurationTemplate, "__('View CLI documentation', 'cliconsole')")
+) {
+    $fail('The configuration page must not duplicate the CLI documentation paragraph or link.');
 }
 
 $documentationMessages = [
     'You can consult the list of available GLPI console commands in the official documentation.',
     'View CLI documentation',
 ];
-foreach (['configuration.html.twig', 'console.html.twig'] as $templateFile) {
-    $template = (string) file_get_contents($root . '/templates/' . $templateFile);
-    foreach ($documentationMessages as $message) {
-        if (!str_contains($template, "__('" . $message . "', 'cliconsole')")) {
-            $fail('The ' . $templateFile . ' page must expose the translatable CLI documentation message: ' . $message);
+foreach ($documentationMessages as $message) {
+    if (!str_contains($consoleTemplate, "__('" . $message . "', 'cliconsole')")) {
+        $fail('The main console page must expose the translatable CLI documentation message: ' . $message);
+    }
+
+    foreach (['cliconsole.po', 'es_MX.po'] as $catalogFile) {
+        $catalog = (string) file_get_contents($root . '/locales/' . $catalogFile);
+        if (!str_contains($catalog, 'msgid "' . $message . '"')) {
+            $fail('The CLI documentation message is missing from locales/' . $catalogFile . ': ' . $message);
         }
     }
 }
