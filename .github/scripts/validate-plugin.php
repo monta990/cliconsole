@@ -161,6 +161,11 @@ foreach ([$root . '/templates', $root . '/src'] as $scanDirectory) {
 foreach ($scanFiles as $scanFile) {
     $source = (string) file_get_contents($scanFile);
     $relativeFile = str_replace('\\', '/', substr($scanFile, strlen($root) + 1));
+
+    if (str_ends_with($relativeFile, '.twig') && str_contains($source, 'csp_nonce()')) {
+        $fail('Twig csp_nonce() is unavailable before GLPI 12.0.4; use the add_javascript hook to preserve GLPI 12.0.0 compatibility.');
+    }
+
     preg_match_all('~<script\b([^>]*)>~i', $source, $scriptTags, PREG_SET_ORDER);
     foreach ($scriptTags as $scriptTag) {
         if (!$hasValidNonce($scriptTag[1])) {
