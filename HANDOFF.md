@@ -13,8 +13,8 @@
 - Preserve GLPI 12.0.0 as the minimum supported version.
 - Restore the exact GLPI 12 available CLI commands documentation link on both the configuration and main console pages, with translatable English and Spanish (Mexico) labels.
 - Remove inline JavaScript and the Twig `csp_nonce()` dependency from the console page.
-- Load `js/console.js` from the console route through GLPI's `Html::script()` helper, rendered after the terminal markup. This uses GLPI's built-in CSP nonce handling when CSP is enabled and does not depend on a global plugin JavaScript hook.
-- Add regression checks for CSP nonce attribute boundaries, inline handlers, `javascript:` URLs, and `$.globalEval()` in every external JavaScript asset under `js/`, separately from template checks.
+- Register `public/js/console.js` and `public/css/cliconsole.css` with GLPI's `Hooks::ADD_JAVASCRIPT` and `Hooks::ADD_CSS` constants. GLPI resolves `/plugins/cliconsole/js/...` and `/plugins/cliconsole/css/...` to files under the plugin's `public/` directory and applies CSP nonce handling to hook-loaded JavaScript.
+- Add regression checks for CSP nonce attribute boundaries, inline handlers, `javascript:` URLs, and `$.globalEval()` in every external JavaScript asset under `public/js/`, separately from template checks.
 - Add CI assertions that both pages retain the exact GLPI 12 documentation URL and both localized message entries.
 - Add a Node.js DOM smoke test for the console controls and terminal request sequence.
 - Exclude `config.png` and `user.png` from the installable ZIP; retain both source screenshots in the repository only.
@@ -36,7 +36,7 @@ The console page passes endpoints, CSRF token, and translated UI strings through
 - Run `php tools/build-zip.php` from the repository root (PHP 8.3+ with ext-zip). The explicit ZIP-path example in the README quotes the path and tells users to replace its version placeholder.
 - Default output: `dist/cliconsole-1.0.6.zip`.
 - An output directory or an explicit ZIP path can be supplied as the first argument.
-- The ZIP contains the installable `cliconsole/` directory (including `js/`) and excludes CI tooling, GitHub workflows, the builder, and HANDOFF.md.
+- The ZIP contains the installable `cliconsole/` directory (including `public/`) and excludes CI tooling, GitHub workflows, the builder, and HANDOFF.md.
 - The plugin workflow uploads the ZIP as a raw artifact and the SHA-256 sidecar separately; the download is the installable ZIP itself, not an artifact ZIP containing another ZIP.
 - Published GitHub Releases receive the versioned installation ZIP and a portable `.sha256` sidecar that passes `sha256sum -c` after download.
 - The CI upload uses `actions/upload-artifact@v7.0.2` (Node.js 24).
