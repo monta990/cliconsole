@@ -108,3 +108,9 @@ msgid "Version %s is available on GitHub."
 msgstr "La versión %s está disponible en GitHub."
 msgid "You are running the latest version published on GitHub."
 msgstr "Estás utilizando la última versión publicada en GitHub."
+
+msgid "You can consult the list of available GLPI console commands in the official documentation."
+msgstr "Puedes consultar la lista de comandos de consola de GLPI disponibles en la documentación oficial."
+
+msgid "View CLI documentation"
+msgstr "Ver documentación de CLI"
