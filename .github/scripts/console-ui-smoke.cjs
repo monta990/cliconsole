@@ -312,7 +312,7 @@ assert.equal(typeof inputHandler, 'function', 'The command input must support ke
     await clearHandler();
     assert.equal(
         elements['cliconsole-output'].textContent,
-        'glpi$ ',
+        'glpi' + String.fromCharCode(36) + ' ',
         'Clear must leave a fresh GLPI prompt in the terminal transcript.'
     );
     const readyCursor = elements['cliconsole-output'].children.find(
