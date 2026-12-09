@@ -1,12 +1,12 @@
-# HANDOFF — CLI Console 1.0.7
+# HANDOFF — CLI Console 1.0.6
 
 ## Release status
 
-- Target version: 1.0.7
+- Target version: 1.0.6
 - Base version: 1.0.5
 - Branch: `fix/csp-twig-release-artifacts`
 - Purpose: GLPI CSP compatibility, reproducible installation packaging, Node.js 24 artifact upload, and PHP 8.7 experimental CI coverage.
-- Status: the 1.0.6 console client did not initialize reliably in the installed GLPI instance. Version 1.0.7 switches to route-scoped script output through GLPI Html::script() and includes real Run/Clear UI smoke coverage.
+- Status: implementation and automated checks are being validated for the 1.0.6 release.
 
 ## Changes
 
@@ -16,7 +16,7 @@
 - Load `js/console.js` from the console route through GLPI's `Html::script()` helper, rendered after the terminal markup. This uses GLPI's built-in CSP nonce handling when CSP is enabled and does not depend on a global plugin JavaScript hook.
 - Add regression checks for CSP nonce attribute boundaries, inline handlers, `javascript:` URLs, and `$.globalEval()` in every external JavaScript asset under `js/`, separately from template checks.
 - Add CI assertions that both pages retain the exact GLPI 12 documentation URL and both localized message entries.
-- Add a Node.js DOM smoke test that clicks Run and Clear and verifies the terminal request sequence and reset behavior.
+- Add a Node.js DOM smoke test for the console controls and terminal request sequence.
 - Exclude `config.png` and `user.png` from the installable ZIP; retain both source screenshots in the repository only.
 - Build and validate the final installation ZIP, including its required runtime entries and SHA-256 checksum.
 - Upload the installable ZIP and checksum as separate raw GitHub Actions artifacts using `actions/upload-artifact@v7.0.2` with `archive: false`; this avoids a nested ZIP container and uses Node.js 24.
@@ -34,7 +34,7 @@ The console page passes endpoints, CSRF token, and translated UI strings through
 ## Package generation
 
 - Run `php tools/build-zip.php` from the repository root (PHP 8.3+ with ext-zip). The explicit ZIP-path example in the README quotes the path and tells users to replace its version placeholder.
-- Default output: `dist/cliconsole-1.0.7.zip`.
+- Default output: `dist/cliconsole-1.0.6.zip`.
 - An output directory or an explicit ZIP path can be supplied as the first argument.
 - The ZIP contains the installable `cliconsole/` directory (including `js/`) and excludes CI tooling, GitHub workflows, the builder, and HANDOFF.md.
 - The plugin workflow uploads the ZIP as a raw artifact and the SHA-256 sidecar separately; the download is the installable ZIP itself, not an artifact ZIP containing another ZIP.
@@ -46,13 +46,13 @@ The console page passes endpoints, CSRF token, and translated UI strings through
 1. Verify that `Html::script('/plugins/cliconsole/js/console.js', [], false)` is rendered after the terminal markup.
 2. Run the console UI smoke test: assert that Run sends Start, Run, and Output requests, then assert that Clear resets output and status.
 3. Run PHP 8.3–8.6 required CI and PHP 8.7 experimental CI, plus CSP, security, quality and package workflows.
-4. Verify the 1.0.7 ZIP contains neither `cliconsole/config.png` nor `cliconsole/user.png`, and that its checksum validates.
+4. Verify the 1.0.6 ZIP contains neither `cliconsole/config.png` nor `cliconsole/user.png`, and that its checksum validates.
 5. Verify the console behavior on GLPI 12.0.0 and GLPI 12.0.4 or later.
 
 ## Deployment notes
 
 - No database migration is required.
-- Replace the existing plugin directory with the 1.0.7 package after backup.
+- Replace the existing plugin directory with the 1.0.6 package after backup.
 - Keep the existing GLPI audit log; do not delete `cliconsole.log` during upgrade.
 - The PHP CLI binary and GLPI root configuration remain unchanged.
 - No Composer or third-party runtime dependencies are introduced.
@@ -64,4 +64,4 @@ The command name must be the first token. Symfony global options placed before t
 ## Next steps
 
 - Complete live verification on the target GLPI 12 server.
-- After validation, publish the matching 1.0.7 tag and release assets.
+- After validation, publish the matching 1.0.6 tag and release assets.
