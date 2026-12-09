@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GlpiPlugin\Cliconsole;
 
+use JsonException;
 use RuntimeException;
 
 
