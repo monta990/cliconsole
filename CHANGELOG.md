@@ -10,6 +10,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Restore the contextual link to GLPI's official available CLI commands documentation on the configuration page, with English and Spanish (Mexico) translations.
+
 - Load console behavior from the external `js/console.js` asset registered through GLPI's `add_javascript` hook.
 - Add CSP regression checks for nonce attribute boundaries, inline event handlers, `javascript:` URLs, and `$.globalEval()`.
 - Add a release workflow that attaches the versioned installation ZIP and its portable SHA-256 checksum to GitHub Releases.
