@@ -45,7 +45,12 @@ jobs:
           unzip -t "${zip}"
           unzip -Z1 "${zip}" | grep -qx 'cliconsole/setup.php'
           unzip -Z1 "${zip}" | grep -qx 'cliconsole/plugin.xml'
-          unzip -Z1 "${zip}" | grep -qx 'cliconsole/js/console.js'
+          unzip -Z1 "${zip}" | grep -qx 'cliconsole/public/js/console.js'
+          unzip -Z1 "${zip}" | grep -qx 'cliconsole/public/css/cliconsole.css'
+          if unzip -Z1 "${zip}" | grep -Eq '^cliconsole/(css|js)/'; then
+            echo "Plugin resources must be packaged under public/."
+            exit 1
+          fi
           if unzip -Z1 "${zip}" | grep -Eq '^cliconsole/(config|user)\.png$'; then
             echo "Documentation screenshots must not be included in the installable ZIP."
             exit 1
