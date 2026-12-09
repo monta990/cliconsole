@@ -50,20 +50,27 @@ jobs:
           echo "zip=${zip}" >> "${GITHUB_OUTPUT}"
 
       - name: Generate and verify portable SHA-256
+        id: checksum
         shell: bash
         run: |
           cd "$(dirname '${{ steps.package.outputs.zip }}')"
           zip="$(basename '${{ steps.package.outputs.zip }}')"
           sha256sum "${zip}" > "${zip}.sha256"
           sha256sum --check "${zip}.sha256"
+          echo "sha=${zip}.sha256" >> "${GITHUB_OUTPUT}"
 
-      - name: Upload final installable ZIP and checksum
-        uses: actions/upload-artifact@v5.0.0
+      - name: Upload raw installable ZIP
+        uses: actions/upload-artifact@v7.0.2
         with:
-          name: cliconsole-${{ steps.package.outputs.version }}-installable
-          path: |
-            ${{ steps.package.outputs.zip }}
-            ${{ steps.package.outputs.zip }}.sha256
+          path: ${{ steps.package.outputs.zip }}
+          archive: false
           if-no-files-found: error
-          compression-level: 0
+          retention-days: 14
+
+      - name: Upload portable checksum
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          path: ${{ steps.package.outputs.zip }}.sha256
+          archive: false
+          if-no-files-found: error
           retention-days: 14
