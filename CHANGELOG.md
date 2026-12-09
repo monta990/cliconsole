@@ -19,12 +19,16 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Require published release tags to match the plugin version exactly, without a leading `v`, so the publisher and manifest download URL use the same tag.
+- Quote the explicit ZIP output path in the README example and explain that the version placeholder must be replaced.
+
 - Keep the minimum GLPI version at 12.0.0 while avoiding the `csp_nonce()` Twig function, which is unavailable on GLPI 12.0.0–12.0.3.
 - Upload the installable ZIP as a raw GitHub Actions artifact with `archive: false`, and publish its checksum separately.
 - Use `actions/upload-artifact@v7.0.2` to run the artifact upload action on Node.js 24.
 
 ### Fixed
 
+- Extend CSP regression validation to scan external JavaScript assets for deprecated `$.globalEval()` calls, separately from Twig/HTML attribute checks.
 - Remove inline JavaScript from the console Twig template and register the external script through GLPI's JavaScript hook for CSP compatibility.
 - Verify the generated ZIP's required runtime files, archive integrity, and portable SHA-256 checksum before upload.
 
