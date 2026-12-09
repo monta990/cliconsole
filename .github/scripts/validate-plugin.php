@@ -70,6 +70,13 @@ if ($manifestVersion === '' || $manifestVersion !== $match[1]) {
     $fail('The version in plugin.xml does not match setup.php.');
 }
 
+$expectedDownloadUrl = 'https://github.com/monta990/cliconsole/releases/download/'
+    . $manifestVersion . '/cliconsole-' . $manifestVersion . '.zip';
+$manifestDownloadUrl = (string) ($manifest->versions->version->download_url ?? '');
+if ($manifestDownloadUrl !== $expectedDownloadUrl) {
+    $fail('The plugin download URL must use the exact unprefixed version tag and matching ZIP filename.');
+}
+
 if ((string) ($manifest->versions->version->compatibility ?? '') !== '~12.0.0') {
     $fail('The plugin compatibility declaration must remain GLPI 12.x.');
 }
@@ -173,6 +180,44 @@ if ($hasInlineEvent('<button data-onclick="run">Run</button>') !== false) {
     $fail('CSP inline event validator incorrectly matched a data-* attribute.');
 }
 
+$hasGlobalEval = static function (string $source): bool {
+    return preg_match('/(?:\\$|jQuery)\\s*\\.\\s*globalEval\\s*\\(/', $source) === 1;
+};
+
+$globalEvalFixtures = [
+    ['jQuery globalEval call', "$.globalEval('x');", true],
+    ['jQuery globalEval with spacing', 'jQuery . globalEval ( "x" );', true],
+    ['normal JavaScript execution', 'const result = 1 + 1;', false],
+];
+foreach ($globalEvalFixtures as [$fixtureName, $fixture, $expected]) {
+    if ($hasGlobalEval($fixture) !== $expected) {
+        $fail('JavaScript globalEval validator self-test failed: ' . $fixtureName . '.');
+    }
+}
+
+$javascriptRoot = $root . '/js';
+$javascriptFiles = [];
+$javascriptIterator = new RecursiveIteratorIterator(
+    new RecursiveDirectoryIterator($javascriptRoot, FilesystemIterator::SKIP_DOTS)
+);
+foreach ($javascriptIterator as $javascriptFile) {
+    if ($javascriptFile->isFile() && strtolower($javascriptFile->getExtension()) === 'js') {
+        $javascriptFiles[] = $javascriptFile->getPathname();
+    }
+}
+
+if ($javascriptFiles === []) {
+    $fail('No JavaScript assets were found to validate.');
+}
+
+foreach ($javascriptFiles as $javascriptFile) {
+    $javascriptSource = (string) file_get_contents($javascriptFile);
+    $relativeFile = str_replace('\\\\', '/', substr($javascriptFile, strlen($root) + 1));
+    if ($hasGlobalEval($javascriptSource)) {
+        $fail('$.globalEval() is forbidden by GLPI CSP in JavaScript asset ' . $relativeFile . '; use reExecuteTrustedScript() where needed.');
+    }
+}
+
 $scanFiles = [$root . '/setup.php', $root . '/hook.php'];
 foreach ([$root . '/templates', $root . '/src'] as $scanDirectory) {
     $scanIterator = new RecursiveIteratorIterator(
@@ -211,9 +256,6 @@ foreach ($scanFiles as $scanFile) {
         $fail('javascript: URLs are forbidden by GLPI CSP in ' . $relativeFile . '.');
     }
 
-    if (str_contains($source, '$.globalEval(')) {
-        $fail('$.globalEval() is forbidden by GLPI CSP in ' . $relativeFile . '; use reExecuteTrustedScript() where needed.');
-    }
 }
 
 
