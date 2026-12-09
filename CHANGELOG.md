@@ -6,6 +6,28 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.6] - 2026-12-09
+
+### Added
+
+- Load console behavior from the external `js/console.js` asset registered through GLPI's `add_javascript` hook.
+- Add CSP regression checks for nonce attribute boundaries, inline event handlers, `javascript:` URLs, and `$.globalEval()`.
+- Add a release workflow that attaches the versioned installation ZIP and its portable SHA-256 checksum to GitHub Releases.
+- Add experimental, non-blocking PHP 8.7 nightly coverage alongside the required PHP 8.3–8.6 test matrix.
+
+### Changed
+
+- Keep the minimum GLPI version at 12.0.0 while avoiding the `csp_nonce()` Twig function, which is unavailable on GLPI 12.0.0–12.0.3.
+- Upload the installable ZIP as a raw GitHub Actions artifact with `archive: false`, and publish its checksum separately.
+- Use `actions/upload-artifact@v7.0.2` to run the artifact upload action on Node.js 24.
+
+### Fixed
+
+- Remove inline JavaScript from the console Twig template and register the external script through GLPI's JavaScript hook for CSP compatibility.
+- Verify the generated ZIP's required runtime files, archive integrity, and portable SHA-256 checksum before upload.
+
+---
+
 ## [1.0.5] - 2026-11-18
 
 ### Security
