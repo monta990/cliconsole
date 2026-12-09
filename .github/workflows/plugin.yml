@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Set up PHP with XML and ZIP support
-        uses: shivammathur/setup-php@2.37.2
+        uses: shivammathur/setup-php@2.40.0
         with:
           php-version: '8.6'
           extensions: simplexml, zip
@@ -33,17 +33,23 @@ jobs:
       - name: Validate plugin manifest, version, compatibility, CSP and Twig
         run: php .github/scripts/validate-plugin.php
 
-      - name: Build and verify installable plugin ZIP
+      - name: Build and verify final installable plugin ZIP
         id: package
         shell: bash
         run: |
           mkdir -p "${RUNNER_TEMP}/cliconsole-package"
           php tools/build-zip.php "${RUNNER_TEMP}/cliconsole-package"
           version="$(php -r "require 'setup.php'; echo PLUGIN_CLICONSOLE_VERSION;")"
+          zip="${RUNNER_TEMP}/cliconsole-package/cliconsole-${version}.zip"
+          test -s "${zip}"
+          unzip -t "${zip}"
+          unzip -Z1 "${zip}" | grep -qx 'cliconsole/setup.php'
+          unzip -Z1 "${zip}" | grep -qx 'cliconsole/plugin.xml'
+          unzip -Z1 "${zip}" | grep -qx 'cliconsole/js/console.js'
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
-          echo "zip=${RUNNER_TEMP}/cliconsole-package/cliconsole-${version}.zip" >> "${GITHUB_OUTPUT}"
+          echo "zip=${zip}" >> "${GITHUB_OUTPUT}"
 
-      - name: Verify portable SHA-256 checksum generation
+      - name: Generate and verify portable SHA-256
         shell: bash
         run: |
           cd "$(dirname '${{ steps.package.outputs.zip }}')"
@@ -51,10 +57,13 @@ jobs:
           sha256sum "${zip}" > "${zip}.sha256"
           sha256sum --check "${zip}.sha256"
 
-      - name: Upload final installable ZIP
-        uses: actions/upload-artifact@v4.6.2
+      - name: Upload final installable ZIP and checksum
+        uses: actions/upload-artifact@v5.0.0
         with:
-          name: cliconsole-installation-zip
-          path: ${{ steps.package.outputs.zip }}
+          name: cliconsole-${{ steps.package.outputs.version }}-installable
+          path: |
+            ${{ steps.package.outputs.zip }}
+            ${{ steps.package.outputs.zip }}.sha256
           if-no-files-found: error
+          compression-level: 0
           retention-days: 14
