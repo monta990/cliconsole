@@ -78,8 +78,40 @@ if ($manifestDownloadUrl !== $expectedDownloadUrl) {
     $fail('The plugin download URL must use the exact unprefixed version tag and matching ZIP filename.');
 }
 
-if ((string) ($manifest->versions->version->compatibility ?? '') !== '~12.0.0') {
-    $fail('The plugin compatibility declaration must remain GLPI 12.x.');
+$manifestCompatibilities = [];
+foreach ($manifest->versions->version->compatibility as $compatibility) {
+    $manifestCompatibilities[] = (string) $compatibility;
+}
+sort($manifestCompatibilities);
+
+if ($manifestCompatibilities !== ['~12.0.0', '~13.0.0']) {
+    $fail('The plugin manifest must declare both GLPI 12.0.x and GLPI 13.0.x compatibility ranges.');
+}
+
+if (
+    preg_match("/define\\(\\s*'PLUGIN_CLICONSOLE_MIN_GLPI'\\s*,\\s*'([^']+)'\\s*\\)/", $setup, $minMatch) !== 1
+    || preg_match("/define\\(\\s*'PLUGIN_CLICONSOLE_MAX_GLPI'\\s*,\\s*'([^']+)'\\s*\\)/", $setup, $maxMatch) !== 1
+) {
+    $fail('The minimum and maximum GLPI version constants could not be read from setup.php.');
+}
+
+$minimumGlpiVersion = $minMatch[1];
+$maximumGlpiVersion = $maxMatch[1];
+if ($minimumGlpiVersion !== '12.0.0' || $maximumGlpiVersion !== '13.1.0') {
+    $fail('setup.php must declare a 12.0.0 minimum and a 13.1.0 exclusive maximum for GLPI 12/13 support.');
+}
+
+foreach (['12.0.0', '12.0.3', '13.0.0', '13.0.1'] as $supportedGlpiVersion) {
+    if (
+        version_compare($supportedGlpiVersion, $minimumGlpiVersion, '<')
+        || !version_compare($supportedGlpiVersion, $maximumGlpiVersion, '<')
+    ) {
+        $fail('The setup.php version range rejects a supported GLPI version: ' . $supportedGlpiVersion);
+    }
+}
+
+if (version_compare('13.1.0', $maximumGlpiVersion, '<')) {
+    $fail('The setup.php exclusive maximum must not allow GLPI 13.1.x or later.');
 }
 
 if (!str_contains($setup, "'min' => '8.3'")) {
@@ -112,13 +144,19 @@ if (str_contains($consoleController, 'Html::script(') || str_contains($consoleTe
 }
 
 $consoleJavascript = (string) file_get_contents($root . '/public/js/console.js');
-if (
-    str_contains($consoleTemplate, 'csrf_token()')
-    || str_contains($consoleTemplate, '_glpi_csrf_token')
-    || str_contains($consoleJavascript, '_glpi_csrf_token')
-    || str_contains($consoleJavascript, 'X-Glpi-Csrf-Token')
+$configurationTemplate = (string) file_get_contents($root . '/templates/configuration.html.twig');
+foreach (
+    [
+        'templates/console.html.twig' => $consoleTemplate,
+        'templates/configuration.html.twig' => $configurationTemplate,
+    ] as $templatePath => $templateSource
 ) {
-    $fail('GLPI 12 POST requests must use browser Fetch Metadata CSRF protection without legacy per-request tokens.');
+    if (str_contains($templateSource, 'csrf_token()') || str_contains($templateSource, '_glpi_csrf_token')) {
+        $fail('Removed CSRF token helpers must not appear in ' . $templatePath . '.');
+    }
+}
+if (str_contains($consoleJavascript, '_glpi_csrf_token') || str_contains($consoleJavascript, 'X-Glpi-Csrf-Token')) {
+    $fail('JavaScript requests must not send removed per-request CSRF token fields or headers.');
 }
 if (!str_contains($consoleTemplate, 'role="log"') || !str_contains($consoleTemplate, 'cliconsole-window-bar')) {
     $fail('The console page must expose an accessible terminal transcript and terminal window header.');
@@ -290,6 +328,13 @@ foreach ([$root . '/templates', $root . '/src'] as $scanDirectory) {
 foreach ($scanFiles as $scanFile) {
     $source = (string) file_get_contents($scanFile);
     $relativeFile = str_replace('\\', '/', substr($scanFile, strlen($root) + 1));
+
+    if (
+        str_ends_with($relativeFile, '.twig')
+        && (str_contains($source, 'csrf_token()') || str_contains($source, '_glpi_csrf_token'))
+    ) {
+        $fail('Removed CSRF token helpers are forbidden in every Twig template: ' . $relativeFile . '.');
+    }
 
     if (str_ends_with($relativeFile, '.twig') && str_contains($source, 'csp_nonce()')) {
         $fail('Twig csp_nonce() is unavailable before GLPI 12.0.4; use the add_javascript hook to preserve GLPI 12.0.0 compatibility.');
