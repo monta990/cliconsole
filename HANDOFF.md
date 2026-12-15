@@ -1,63 +1,55 @@
-# HANDOFF — CLI Console 1.0.7
+# HANDOFF — CLI Console 1.0.8
 
 ## Release status
 
-- Target version: 1.0.7
-- Base version: 1.0.6
-- Branch: `fix/1.0.7-release-version-detection`
-- Purpose: correct GitHub release detection, polish the terminal and configuration UI, and retain the GLPI 12 CSP and reproducible package hardening.
-- Status: PR #11 contains the 1.0.7 changes. PHP 8.3–8.6 and experimental PHP 8.7 CI, security invariants, CSP, code quality, plugin structure, and package validation passed. Merge and public release publication remain pending.
+- Target version: 1.0.8
+- Base version: 1.0.7
+- Branch: `fix/1.0.8-glpi-13-compatibility`
+- Purpose: add GLPI 13.0.x compatibility while preserving GLPI 12.0.x support and remove the final obsolete CSRF token use from the configuration form.
+- Status: pull request prepared for review; no public release has been published.
 
 ## Changes
 
-- Preserve GLPI 12.0.0 as the minimum supported version.
-- Display `PLUGIN_CLICONSOLE_VERSION` dynamically after the `GLPI CLI` label in the terminal title bar.
-- Restore the terminal-ready prompt and CSS blinking cursor after the Clear action.
-- Ensure the next command replaces the ready prompt before writing its command line.
-- Place the Save button beside the PHP CLI path field and reuse the console Run button's gold warning style.
-- Remove the redundant Cancel action; retain the Back to console navigation.
-- Refresh successful GitHub release checks hourly, retry failed requests after a five-minute backoff, and never present stale cache data as the latest stable version.
-- Add regression coverage for expired and fresh version caches, failed requests, the cleared terminal prompt and cursor, the inline Save control, the dynamic version label, and configuration navigation.
-- Keep the official GLPI 12 CLI documentation link on the main console page, with English and Spanish (Mexico) translations; omit the duplicate paragraph from configuration.
-- Register the public JavaScript and CSS through GLPI's native hooks. Avoid inline scripts, inline event handlers, and the Twig `csp_nonce()` dependency so GLPI 12.0.0 remains supported.
-- Exclude the source screenshots `config.png` and `user.png` from the installation ZIP.
-- Publish the versioned installation ZIP and portable SHA-256 sidecar through the release workflow.
+- Bump the plugin version to 1.0.8.
+- Retain GLPI 12.0.x compatibility and add GLPI 13.0.x compatibility in the marketplace manifest.
+- Set the GLPI maximum to 13.1.0 (exclusive), allowing GLPI 13.0.x under GLPI's version-check semantics.
+- Remove the obsolete `csrf_token()` Twig call and `_glpi_csrf_token` hidden input from the configuration form.
+- Preserve browser-native Fetch Metadata CSRF protection; no custom token or third-party Composer dependency is introduced.
+- Preserve GLPI's native `ReAuthManager` checks for both configuration and terminal actions.
+- Extend plugin validation so every Twig template is scanned for removed CSRF helpers, not only the console template.
+- Update README and changelog for GLPI 12.0.x and GLPI 13.0.x support.
 
 ## Architecture and security context
 
-The browser controller parses user input, resolves the configured PHP CLI binary, verifies the GLPI installation's command list, normalizes the exact command name, and only then stores sanitized command metadata and creates the detached worker. The worker receives the normalized execution arguments through an argument-array `proc_open()` call with `bypass_shell`.
+The terminal remains bound to the current GLPI installation's real `bin/console`. Commands are validated against the current installation's command registry and executed with an argument-array `proc_open()` call using `bypass_shell`. Shell operators are rejected, and access remains restricted to GLPI Super-Administrators.
 
-The audit protection for `glpi:config:set` and `config:set` withholds the full argument list. Command validation rejects incomplete abbreviations and unknown command names before process creation.
+Re-authentication remains mandatory before sensitive console pages and actions. This change does not bypass or replace GLPI's native re-authentication.
 
-The console page passes endpoints and translated UI strings through escaped `data-*` attributes. No inline script or inline event handler is required.
+CSRF protection is provided by GLPI's browser-native Fetch Metadata / Origin validation. The plugin no longer emits the removed `csrf_token()` Twig function or `_glpi_csrf_token` hidden field.
 
 ## Package generation
 
 - Run `php tools/build-zip.php` from the repository root (PHP 8.3+ with ext-zip).
-- Default output: `dist/cliconsole-1.0.7.zip`.
-- An output directory or explicit ZIP path can be supplied as the first argument.
-- The ZIP contains the installable `cliconsole/` directory, including `public/css/cliconsole.css` and `public/js/console.js`, and excludes CI tooling, GitHub workflows, the builder, HANDOFF.md, `config.png`, and `user.png`.
-- The plugin workflow uploads the installable ZIP and SHA-256 sidecar as separate raw artifacts, not as a nested ZIP.
-- The published-release workflow attaches the versioned installation ZIP and portable `.sha256` sidecar to the matching GitHub release.
-- Artifact upload uses `actions/upload-artifact@v7.0.2` (Node.js 24).
+- Expected output: `dist/cliconsole-1.0.8.zip`.
+- The package contains a single installable `cliconsole/` directory.
+- CI uploads the installable ZIP and SHA-256 sidecar as separate raw artifacts.
+- Development tooling, workflows, screenshots, and this handoff file are excluded from the installable archive.
 
 ## Validation
 
-1. **Passed:** PHP 8.3, 8.4, 8.5, 8.6, and experimental PHP 8.7 CI matrix, including JavaScript syntax, console UI smoke tests, runtime smoke tests, and release-version checker regression tests.
-2. **Passed:** security invariants and shell-free process/session boundaries.
-3. **Passed:** PSR-12 quality checks and Twig CSP validation.
-4. **Passed:** plugin metadata, structure, installable ZIP generation, archive integrity, and SHA-256 validation.
-5. **Passed:** UI smoke assertions for the Cancel icon, dynamically provided version label, and the ready prompt with blinking cursor after Clear.
-6. **Pending deployment verification:** install the 1.0.7 package on GLPI 12.0.3 and confirm the console controls and asset requests work in the target instance.
+- The local 1.0.8 package was installed and reported working by the maintainer.
+- Repository CI validation must pass after the PR is opened.
+- GLPI 12.0.x and GLPI 13.0.x should both be covered by deployment smoke tests for configuration, saving the PHP CLI path, re-authentication, terminal startup, command execution, streaming output, interactive input, and session cleanup.
+- Do not claim both GLPI branches are fully certified based only on static validation; retain the runtime deployment check until it has been exercised on both lines.
 
 ## Deployment notes
 
 - No database migration is required.
-- Back up the current plugin directory before replacing it with the 1.0.7 package.
-- Keep the existing GLPI audit log; do not delete `cliconsole.log` during upgrade.
-- The configured PHP CLI binary and GLPI root remain unchanged.
+- Back up the current plugin directory before replacing it with 1.0.8.
+- Preserve the existing `cliconsole.log` audit log during upgrades.
+- The configured PHP CLI executable and GLPI root remain unchanged.
 - No Composer or third-party runtime dependencies are introduced.
 
 ## Known behavior
 
-The command name must be the first token. Symfony global options placed before the command are intentionally unsupported. Put command-specific options after the complete command name. Commands are restricted to the current GLPI installation's registered console commands and continue to execute through the real `bin/console` without a shell.
+The command name must be the first token. Symfony global options placed before the command are intentionally unsupported. Put command-specific options after the complete command name. Commands remain restricted to the current GLPI installation's registered console commands and are executed through the real `bin/console` without a shell.

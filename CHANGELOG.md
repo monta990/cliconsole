@@ -6,6 +6,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.8] - 2026-12-14
+
+### Compatibility
+
+- Add GLPI 13.0.x compatibility while retaining support for GLPI 12.0.x.
+- Correct the GLPI maximum version to `13.1.0` because GLPI treats the declared maximum as exclusive; `13.0.0` incorrectly rejected the first GLPI 13 release.
+- Declare both GLPI 12.0.x and GLPI 13.0.x compatibility ranges in `plugin.xml`.
+
+### Fixed
+
+- Remove the obsolete `_glpi_csrf_token` field and `csrf_token()` Twig call from the configuration form. Both supported GLPI lines validate browser Fetch Metadata (`Sec-Fetch-Site` / `Origin`) headers natively.
+- Keep the native `ReAuthManager` checks for configuration and terminal actions; no re-authentication bypass or third-party Composer dependency is introduced.
+- Expand compatibility validation to cover every Twig template, including the configuration page, so removed CSRF helpers cannot regress unnoticed.
+
 ## [1.0.7] - 2026-12-09
 
 ### Added

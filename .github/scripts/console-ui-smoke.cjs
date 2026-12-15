@@ -45,10 +45,12 @@ assert.ok(
     consoleTemplate.includes("<span class=\"cliconsole-window-context\">GLPI CLI {{ constant('PLUGIN_CLICONSOLE_VERSION') }}</span>"),
     'The terminal header must render the plugin version directly from its PHP constant.'
 );
-assert.match(
-    setupSource,
-    /define\('PLUGIN_CLICONSOLE_VERSION',\s*'1\.0\.7'\)/,
-    'The plugin setup must declare the current version used by the terminal label.'
+const pluginVersionMatch = setupSource.match(
+    /define\('PLUGIN_CLICONSOLE_VERSION',\s*'(\d+\.\d+\.\d+)'\)/
+);
+assert.ok(
+    pluginVersionMatch,
+    'The plugin setup must declare a valid semantic version used by the terminal label.'
 );
 
 const listeners = new Map();
