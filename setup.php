@@ -7,7 +7,7 @@ use GlpiPlugin\Cliconsole\CliConsole;
 
 define('PLUGIN_CLICONSOLE_VERSION', '1.0.8');
 define('PLUGIN_CLICONSOLE_MIN_GLPI', '12.0.0');
-define('PLUGIN_CLICONSOLE_MAX_GLPI', '13.1.0');
+define('PLUGIN_CLICONSOLE_MAX_GLPI', '13.0.0');
 
 global $PLUGIN_HOOKS;
 
