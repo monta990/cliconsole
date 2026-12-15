@@ -5,19 +5,19 @@
 - Target version: 1.0.8
 - Base version: 1.0.7
 - Branch: `fix/1.0.8-glpi-13-compatibility`
-- Purpose: add GLPI 13.0.x compatibility while preserving GLPI 12.0.x support and remove the final obsolete CSRF token use from the configuration form.
+- Purpose: retain GLPI 12.x as the only supported line and remove the final obsolete CSRF token use from the configuration form.
 - Status: pull request prepared for review; no public release has been published.
 
 ## Changes
 
 - Bump the plugin version to 1.0.8.
-- Retain GLPI 12.0.x compatibility and add GLPI 13.0.x compatibility in the marketplace manifest.
-- Set the GLPI maximum to 13.1.0 (exclusive), allowing GLPI 13.0.x under GLPI's version-check semantics.
+- Keep GLPI 12.0.x as the only compatibility range in the marketplace manifest.
+- Set the GLPI maximum to 13.0.0 (exclusive), preventing activation on GLPI 13.0.0 and later.
 - Remove the obsolete `csrf_token()` Twig call and `_glpi_csrf_token` hidden input from the configuration form.
 - Preserve browser-native Fetch Metadata CSRF protection; no custom token or third-party Composer dependency is introduced.
 - Preserve GLPI's native `ReAuthManager` checks for both configuration and terminal actions.
 - Extend plugin validation so every Twig template is scanned for removed CSRF helpers, not only the console template.
-- Update README and changelog for GLPI 12.0.x and GLPI 13.0.x support.
+- Update README and changelog to state that GLPI 12.x is the only supported major line.
 
 ## Architecture and security context
 
@@ -39,8 +39,8 @@ CSRF protection is provided by GLPI's browser-native Fetch Metadata / Origin val
 
 - The local 1.0.8 package was installed and reported working by the maintainer.
 - Repository CI validation must pass after the PR is opened.
-- GLPI 12.0.x and GLPI 13.0.x should both be covered by deployment smoke tests for configuration, saving the PHP CLI path, re-authentication, terminal startup, command execution, streaming output, interactive input, and session cleanup.
-- Do not claim both GLPI branches are fully certified based only on static validation; retain the runtime deployment check until it has been exercised on both lines.
+- Deployment smoke testing should target GLPI 12.x for configuration, saving the PHP CLI path, re-authentication, terminal startup, command execution, streaming output, interactive input, and session cleanup.
+- GLPI 13 compatibility is not declared and is not part of the validation scope.
 
 ## Deployment notes
 

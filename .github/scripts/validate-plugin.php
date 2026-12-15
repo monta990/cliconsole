@@ -84,8 +84,8 @@ foreach ($manifest->versions->version->compatibility as $compatibility) {
 }
 sort($manifestCompatibilities);
 
-if ($manifestCompatibilities !== ['~12.0.0', '~13.0.0']) {
-    $fail('The plugin manifest must declare both GLPI 12.0.x and GLPI 13.0.x compatibility ranges.');
+if ($manifestCompatibilities !== ['~12.0.0']) {
+    $fail('The plugin manifest must declare GLPI 12.0.x as its only supported compatibility range.');
 }
 
 if (
@@ -97,21 +97,17 @@ if (
 
 $minimumGlpiVersion = $minMatch[1];
 $maximumGlpiVersion = $maxMatch[1];
-if ($minimumGlpiVersion !== '12.0.0' || $maximumGlpiVersion !== '13.1.0') {
-    $fail('setup.php must declare a 12.0.0 minimum and a 13.1.0 exclusive maximum for GLPI 12/13 support.');
+if ($minimumGlpiVersion !== '12.0.0' || $maximumGlpiVersion !== '13.0.0') {
+    $fail('setup.php must declare a 12.0.0 minimum and a 13.0.0 exclusive maximum for GLPI 12.x only.');
 }
 
-foreach (['12.0.0', '12.0.3', '13.0.0', '13.0.1'] as $supportedGlpiVersion) {
+foreach (['12.0.0', '12.0.3'] as $supportedGlpiVersion) {
     if (
         version_compare($supportedGlpiVersion, $minimumGlpiVersion, '<')
         || !version_compare($supportedGlpiVersion, $maximumGlpiVersion, '<')
     ) {
-        $fail('The setup.php version range rejects a supported GLPI version: ' . $supportedGlpiVersion);
+        $fail('The setup.php version range rejects a supported GLPI 12 version: ' . $supportedGlpiVersion);
     }
-}
-
-if (version_compare('13.1.0', $maximumGlpiVersion, '<')) {
-    $fail('The setup.php exclusive maximum must not allow GLPI 13.1.x or later.');
 }
 
 if (!str_contains($setup, "'min' => '8.3'")) {

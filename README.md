@@ -6,7 +6,7 @@
   <strong>GLPI plugin — Run GLPI bin/console commands through an authenticated web console when direct shell access is unavailable</strong>
 </p>
 <p align="center">
-  <a href="https://github.com/glpi-project/glpi" target="_blank"><img src="https://img.shields.io/badge/GLPI-12%20%26%2013-blue" alt="GLPI 12 and 13 compatibility"></a>
+  <a href="https://github.com/glpi-project/glpi" target="_blank"><img src="https://img.shields.io/badge/GLPI-12-blue" alt="GLPI 12 compatibility"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank"><img src="https://img.shields.io/badge/License-GPL%20v3%2B-green" alt="License"></a>
   <a href="https://php.net/" target="_blank"><img src="https://img.shields.io/badge/PHP-%3E%3D8.3-purple" alt="PHP"></a>
   <a href="https://github.com/monta990/cliconsole/releases" target="_blank"><img alt="GitHub Downloads (all assets, all releases)" src="https://img.shields.io/github/downloads/monta990/cliconsole/total"></a>
@@ -33,13 +33,13 @@ It is intended for shared hosting and managed servers where a GLPI administrator
 - `proc_open()` receives an argument array with `bypass_shell`, so user input is not interpreted by a shell.
 - Shell operators are explicitly rejected from the command field.
 - Access restricted to GLPI's native Super-Admin profiles.
-- GLPI 12 and GLPI 13 native re-authentication (`sudo mode`) is requested before the sensitive console page is opened.
+- GLPI 12 native re-authentication (`sudo mode`) is requested before the sensitive console page is opened.
 - English source strings and an Spanish México translation catalog.
 - No Composer or third-party runtime dependency.
 
 ## Requirements
 
-- GLPI 12.0.x and GLPI 13.0.x.
+- GLPI 12.x only.
 - Unix/Linux environments.
 - PHP 8.3 or newer.
 - `proc_open()` must not be disabled for the PHP web SAPI.
@@ -79,7 +79,7 @@ Before execution, CLI Console verifies the command name against the command regi
 
 This does not make GLPI console commands harmless. A Super-Admin may still execute any command exposed by GLPI's own `bin/console`, including commands that alter configuration or data. Access is intentionally limited to GLPI's native Super-Admin profiles.
 
-On GLPI 12 and GLPI 13, the page itself requests GLPI's native re-authentication window before the console is available. If that window expires while the page is open, the streaming action is refused until the console page is reloaded and re-authenticated again.
+On GLPI 12, the page itself requests GLPI's native re-authentication window before the console is available. If that window expires while the page is open, the streaming action is refused until the console page is reloaded and re-authenticated again.
 
 ## Building an installation ZIP
 
@@ -103,9 +103,9 @@ php tools/build-zip.php '/path/to/cliconsole-<version>.zip'
 
 The builder reads the version from `setup.php`, verifies that `plugin.xml` matches, creates a `cliconsole/` top-level folder, checks the resulting archive, and includes only runtime plugin files. GLPI plugin stylesheets and scripts are stored under `public/css/` and `public/js/`, while the hooks refer to their public URL paths without the `public/` prefix. The package excludes GitHub workflows, CI scripts, the build tool itself, `HANDOFF.md`, and the source screenshots `user.png` and `config.png`. GitHub Actions runs this builder for pushes and pull requests and uploads the resulting ZIP as a raw downloadable workflow artifact with no additional ZIP archive around it.
 
-## GLPI 12 and GLPI 13 compatibility
+## GLPI 12 compatibility
 
-CLI Console supports GLPI 12.0.x and GLPI 13.0.x from one codebase. It uses browser-native Fetch Metadata (`Sec-Fetch-Site` / `Origin`) for CSRF protection and retains GLPI's native re-authentication (`sudo mode`) before exposing sensitive console actions. No Composer or third-party runtime dependency is required.
+CLI Console targets GLPI 12.x only. It uses browser-native Fetch Metadata (`Sec-Fetch-Site` / `Origin`) for CSRF protection and retains GLPI's native re-authentication (`sudo mode`) before exposing sensitive console actions. GLPI 13 compatibility is not declared or validated. No Composer or third-party runtime dependency is required.
 
 ## Uninstall
 
